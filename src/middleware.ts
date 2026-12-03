@@ -1,4 +1,5 @@
-import { defineMiddleware } from 'astro:middleware';
+import { renderHomepage } from './lib/homepageAvailability';
+import { defineMiddleware, sequence } from 'astro:middleware';
 import { ADMIN_HEADERS, isAdminPath } from './lib/admin';
 import { isProduction, pageViewFor } from './lib/analytics';
 import { attempt, getPerson, isAdmin } from './lib/db';
@@ -29,7 +30,7 @@ function countView(context: Context): Promise<void> {
 
 // Refuses cross-site writes, reads the visitor's session if they have one, loads their row,
 // counts the page view, and marks the organizer's pages as private.
-export const onRequest = defineMiddleware(async (context, next) => {
+const handleRequest = defineMiddleware(async (context, next) => {
   context.locals.person = null;
   context.locals.userId = null;
   context.locals.viewAs = null;
@@ -65,3 +66,12 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
   return response;
 });
+
+export const onRequest = sequence(
+  defineMiddleware((context, next) =>
+    context.url.pathname === '/' && ['GET', 'HEAD'].includes(context.request.method)
+      ? renderHomepage(() => next())
+      : next(),
+  ),
+  handleRequest,
+);

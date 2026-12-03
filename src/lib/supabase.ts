@@ -1,3 +1,4 @@
+import { databaseFetch } from './databaseFetch';
 import { createServerClient, parseCookieHeader } from '@supabase/ssr';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { AstroCookies } from 'astro';
@@ -16,6 +17,7 @@ export function needsSecure(requestUrl: string): boolean {
 export function sessionClient(request: Request, cookies: AstroCookies): SupabaseClient | null {
   if (!URL_ || !KEY) return null;
   return createServerClient(URL_, KEY, {
+    global: { fetch: databaseFetch },
     auth: { flowType: 'pkce' },
     cookies: {
       getAll: () =>
@@ -35,6 +37,6 @@ let admin: SupabaseClient | null = null;
 /** The server's own client. It bypasses row-level security, so it never leaves the server. */
 export function adminClient(): SupabaseClient | null {
   if (!URL_ || !SECRET) return null;
-  admin ??= createClient(URL_, SECRET, { auth: { persistSession: false, autoRefreshToken: false } });
+  admin ??= createClient(URL_, SECRET, { global: { fetch: databaseFetch }, auth: { persistSession: false, autoRefreshToken: false } });
   return admin;
 }
