@@ -14,9 +14,12 @@ interface Props {
 }
 const { title, description, noindex = false, jsonLd, image, imageAlt } = Astro.props;
 const canonical = new URL(Astro.url.pathname, site.origin).href;
-const card = new URL(image ?? '/og.png', site.origin).href;
-const cardAlt = imageAlt ?? 'Antipaywall. The hackathon owned by its builders. Free to enter.';
-const clip = new URL('/og.mp4', site.origin).href;
+const hackathon = Astro.url.pathname === '/hackathon' || Astro.url.pathname.startsWith('/hackathon/');
+const card = new URL(image ?? (hackathon ? '/og.png' : '/og-platform.png'), site.origin).href;
+const cardAlt = imageAlt ?? (hackathon
+  ? 'Antipaywall. The hackathon owned by its builders. Free to enter.'
+  : 'Antipaywall. Find free, open-source alternatives to the software you pay for.');
+const clip = new URL(hackathon ? '/og.mp4' : '/og-platform.mp4', site.origin).href;
 ---
 
 <meta charset="utf-8" />
