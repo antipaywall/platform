@@ -26,3 +26,22 @@ describe('topicName', () => {
     expect(topicName('e-commerce')).toBe('E commerce');
   });
 });
+
+it('shares a public topic scan across concurrent and subsequent reads', async () => {
+  const { listTopics } = await import('../src/lib/topics');
+  const { vi } = await import('vitest');
+  const from = vi.fn((table: string) => ({
+    select: () => ({
+      eq: () => ({
+        order: () => table === 'topics'
+          ? Promise.resolve({ data: [{ slug: 'forms', name: 'Forms', blurb: '' }] })
+          : { range: async () => ({ data: [{ topics: ['forms'] }] }) },
+      }),
+    }),
+  }));
+  const db = { from } as unknown as import('@supabase/supabase-js').SupabaseClient;
+  const [first, second] = await Promise.all([listTopics(db), listTopics(db)]);
+  expect(second).toEqual(first);
+  expect((await listTopics(db))[0].count).toBe(1);
+  expect(from.mock.calls.map(([table]) => table)).toEqual(['topics', 'projects']);
+});
