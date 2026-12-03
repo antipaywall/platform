@@ -2,6 +2,7 @@
 // gaps around it. These are the pages we most want search engines to find.
 
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { cachePublicCatalog } from './publicCatalogCache';
 import { demandFor } from './gaps';
 import { fetchAllRows } from './sync/plan';
 
@@ -98,30 +99,4 @@ async function loadTopics(db: SupabaseClient): Promise<{ slug: string; name: str
   return ((topics.data ?? []) as { slug: string; name: string; blurb: string }[]).map((t) => ({ ...t, count: count.get(t.slug) ?? 0 }));
 }
 
-// Topic totals describe the public catalog and are identical across Explore filter combinations.
-// Share each scan across requests within a warm server instance, including concurrent visitors.
-type TopicList = Awaited<ReturnType<typeof loadTopics>>;
-type TopicCache = { value?: TopicList; refreshAfter: number; pending?: Promise<TopicList> };
-const topicLists = new WeakMap<SupabaseClient, TopicCache>();
-
-export async function listTopics(db: SupabaseClient): Promise<TopicList> {
-  let cache = topicLists.get(db);
-  if (!cache) {
-    cache = { refreshAfter: 0 };
-    topicLists.set(db, cache);
-  }
-  if (Date.now() < cache.refreshAfter) return cache.value ?? [];
-  if (!cache.pending) {
-    const entry = cache;
-    entry.pending = loadTopics(db).then((topics) => {
-      entry.value = topics;
-      entry.refreshAfter = Date.now() + 5 * 60_000;
-      return topics;
-    }).catch((error) => {
-      entry.refreshAfter = Date.now() + 5_000;
-      if (entry.value) return entry.value;
-      throw error;
-    }).finally(() => { entry.pending = undefined; });
-  }
-  return cache.pending!;
-}
+export const listTopics = cachePublicCatalog(loadTopics);

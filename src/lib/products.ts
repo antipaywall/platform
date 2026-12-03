@@ -1,6 +1,7 @@
 // Paid products and their pages: "Free, open-source alternatives to X".
 
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { cachePublicCatalog } from './publicCatalogCache';
 import { dollars } from './format';
 import { demandFor } from './gaps';
 import { fetchAllRows } from './sync/plan';
@@ -58,7 +59,7 @@ export function findOpenGaps<T extends Pick<ProductSummary, 'bestStars' | 'signa
 }
 
 /** Every product with how many free options are listed for it and how many signals it has. */
-export async function listProducts(db: SupabaseClient): Promise<ProductSummary[]> {
+async function loadProducts(db: SupabaseClient): Promise<ProductSummary[]> {
   const [products, links, sigs] = await Promise.all([
     db.from('products').select('id, slug, name, category, blurb, price_cents, price_period').order('name'),
     fetchAllRows<{ product_id: string; source: string; projects: unknown }>((a, b) => db.from('project_products').select('product_id, source, projects!inner(listed, stars)').eq('projects.listed', true).order('product_id').order('project_id').range(a, b)),
@@ -82,6 +83,8 @@ export async function listProducts(db: SupabaseClient): Promise<ProductSummary[]
     freeOptions: free.get(p.id) ?? 0, trustedOptions: trusted.get(p.id) ?? 0, signals: sig.get(p.id) ?? 0, bestStars: best.get(p.id) ?? 0,
   }));
 }
+
+export const listProducts = cachePublicCatalog(loadProducts);
 
 export type ProjectCard = {
   id: string; fullName: string; name: string; url: string; description: string | null; stars: number;
