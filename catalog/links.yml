@@ -3019,3 +3019,7 @@
   product: dia
   action: add
   reason: 'Calls itself an open-source alternative to Dia.'
+- project: stevyhacker/LokalBot
+  product: granola
+  action: add
+  reason: Takes meeting notes without a bot joining the call. By default, it transcribes and summarizes on your computer.
