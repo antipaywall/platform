@@ -32,7 +32,7 @@
 }
 .hero-title {
   margin-top: clamp(18px, 2vw, 28px);
-  font-size: clamp(3rem, 6.3vw, 6.5rem);
+  font-size: clamp(2.5rem, 5.1vw, 5.25rem);
   max-width: 13ch;
 }
 .hero-lede {
@@ -696,7 +696,7 @@ main > section.compare {
   color: var(--ink);
 }
 .closer-title {
-  font-size: clamp(3rem, 9vw, 9rem);
+  font-size: clamp(2.5rem, 7.2vw, 7.25rem);
   max-width: 11ch;
 }
 .closer .actions {

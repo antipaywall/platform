@@ -19,14 +19,14 @@
 .pf-hero-main { flex: 999 1 560px; min-width: 0; display: grid; gap: 18px; }
 .pf-hero-side { flex: 1 1 340px; min-width: 0; }
 .pf-title {
-  font-family: var(--display); font-weight: 800; letter-spacing: -0.035em; line-height: 0.95;
-  font-size: clamp(2.6rem, 5.6vw, 5rem); text-wrap: balance; margin: 0;
+  font-family: var(--display); font-weight: 700; letter-spacing: -0.035em; line-height: 1.04;
+  font-size: clamp(2.25rem, 4.6vw, 4rem); text-wrap: balance; margin: 0;
 }
 .pf-h2 {
-  font-family: var(--display); font-weight: 800; letter-spacing: -0.03em; line-height: 1;
-  font-size: clamp(1.9rem, 3.6vw, 3rem); text-wrap: balance; margin: 0;
+  font-family: var(--display); font-weight: 700; letter-spacing: -0.03em; line-height: 1.08;
+  font-size: clamp(1.75rem, 3vw, 2.5rem); text-wrap: balance; margin: 0;
 }
-.pf-h3 { font-family: var(--display); font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; font-size: 1.6rem; margin: 0; }
+.pf-h3 { font-family: var(--display); font-weight: 700; letter-spacing: -0.02em; line-height: 1.05; font-size: 1.45rem; margin: 0; }
 .pf-head-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 12px; }
 .pf-sub { color: var(--ink-2); font-size: 0.9375rem; font-weight: 700; }
 
@@ -52,9 +52,10 @@
 .pf-brick {
   background: var(--p); box-shadow: inset 0 -6px 0 var(--pe); border-radius: 20px; color: var(--ink);
   padding: 20px 20px 26px; display: grid; gap: 6px; align-content: start; text-decoration: none; min-width: 0;
-  transition: transform 220ms var(--spring);
+  overflow-wrap: anywhere;
+  transition: transform 180ms var(--out);
 }
-a.pf-brick:hover { transform: translateY(-3px); }
+a.pf-brick:hover { transform: translateY(-1px); }
 .pf-brick b { font-family: var(--display); font-size: 1.4rem; letter-spacing: -0.02em; line-height: 1.08; }
 .pf-brick small { font-size: 0.875rem; font-weight: 700; }
 .pf-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); }
@@ -236,9 +237,9 @@ a.pf-brick:hover { transform: translateY(-3px); }
   display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 20px; min-width: 0;
   background: var(--card); color: var(--ink); text-decoration: none;
   box-shadow: 0 0 0 1px var(--line), 0 18px 36px -28px oklch(0.23 0.045 310 / 0.5);
-  transition: transform 200ms var(--spring), box-shadow 200ms var(--out);
+  transition: transform 180ms var(--out), box-shadow 200ms var(--out);
 }
-.pf-pcard:hover { transform: translateY(-3px); box-shadow: 0 0 0 1.5px var(--ink), 0 24px 40px -26px oklch(0.23 0.045 310 / 0.55); }
+.pf-pcard:hover { transform: translateY(-1px); box-shadow: 0 0 0 1.5px var(--ink), 0 24px 40px -26px oklch(0.23 0.045 310 / 0.55); }
 .pf-pcard:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
 .pf-pcard-top { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .pf-pcard-top img { width: 44px; height: 44px; border-radius: 12px; flex: none; background: var(--milk-2); }
@@ -312,8 +313,8 @@ textarea.pf-code { white-space: pre-wrap; word-break: break-all; }
 /* ---- Home: one sentence that carries the numbers ---- */
 .hm-open { padding-block: clamp(48px, 7vw, 104px) clamp(20px, 3vw, 40px); }
 .hm-say {
-  margin: 0; max-width: 22ch; font-family: var(--display); font-weight: 800; letter-spacing: -0.035em; line-height: 1.02;
-  font-size: clamp(2.1rem, 5.2vw, 4.6rem); text-wrap: balance;
+  margin: 0; max-width: 22ch; font-family: var(--display); font-weight: 700; letter-spacing: -0.035em; line-height: 1.1;
+  font-size: clamp(1.8rem, 3.9vw, 3.5rem); text-wrap: balance;
 }
 .hm-say a { color: inherit; text-decoration: none; background: linear-gradient(var(--u), var(--u)) 0 92% / 100% 0.14em no-repeat; transition: background-size 180ms var(--out); }
 .hm-say a:nth-of-type(1) { --u: var(--mint); }
@@ -350,7 +351,7 @@ textarea.pf-code { white-space: pre-wrap; word-break: break-all; }
 .hm-season-in { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 80px); align-items: center; padding-block: clamp(72px, 9vw, 132px) clamp(64px, 8vw, 120px); position: relative; }
 .hm-season-main { display: grid; gap: 22px; justify-items: start; }
 .hm-season-kick { margin: 0; display: inline-flex; align-items: center; gap: 10px; font-weight: 700; color: var(--marigold); }
-.hm-season h2 { margin: 0; font-family: var(--display); font-weight: 800; letter-spacing: -0.04em; line-height: 0.95; font-size: clamp(2.6rem, 6vw, 5.4rem); text-wrap: balance; max-width: 12ch; }
+.hm-season h2 { margin: 0; font-family: var(--display); font-weight: 700; letter-spacing: -0.04em; line-height: 1.03; font-size: clamp(2.25rem, 4.6vw, 4.25rem); text-wrap: balance; max-width: 12ch; }
 .hm-season-sub { margin: 0; color: var(--wall-ink); font-size: clamp(1.0625rem, 1.3vw, 1.25rem); line-height: 1.45; max-width: 46ch; }
 .hm-season-go { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 24px; margin-top: 6px; }
 .hm-season-more { color: #fff; font-weight: 700; text-underline-offset: 0.2em; }
@@ -381,9 +382,9 @@ textarea.pf-code { white-space: pre-wrap; word-break: break-all; }
 .hm-cats li { display: grid; }
 .hm-cats a {
   display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 14px 16px 18px; border-radius: 14px; text-decoration: none; color: var(--ink);
-  background: var(--p); box-shadow: inset 0 -5px 0 var(--pe); transition: transform 200ms var(--spring);
+  background: var(--p); box-shadow: inset 0 -5px 0 var(--pe); transition: transform 180ms var(--out);
 }
-.hm-cats a:hover { transform: translateY(-3px); }
+.hm-cats a:hover { transform: translateY(-1px); }
 .hm-cats b { font: 800 1.1rem/1.1 var(--display); letter-spacing: -0.02em; }
 .hm-cats span { font-size: 0.8125rem; font-weight: 700; white-space: nowrap; }
 
@@ -392,7 +393,7 @@ textarea.pf-code { white-space: pre-wrap; word-break: break-all; }
 .hm-end-course { display: flex; gap: 7px; margin: 0 -40px clamp(56px, 7vw, 96px); }
 .hm-end-course i { flex: 1 0 120px; height: 46px; border-radius: 12px; background: var(--p); box-shadow: inset 0 -5px 0 var(--pe); }
 .hm-end-in { display: grid; gap: 22px; justify-items: center; text-align: center; }
-.hm-end h2 { margin: 0; font-family: var(--display); font-weight: 800; letter-spacing: -0.04em; line-height: 0.95; font-size: clamp(2.6rem, 6.4vw, 5.6rem); text-wrap: balance; max-width: 14ch; }
+.hm-end h2 { margin: 0; font-family: var(--display); font-weight: 700; letter-spacing: -0.04em; line-height: 1.03; font-size: clamp(2.25rem, 4.6vw, 4.25rem); text-wrap: balance; max-width: 14ch; }
 .hm-end .lede { max-width: 52ch; margin: 0; }
 .hm-end .pf-search { width: min(100%, 720px); max-width: none; flex-wrap: nowrap; text-align: left; margin-top: 8px; }
 .hm-end .pf-search input { flex: 1 1 0; }
@@ -435,7 +436,7 @@ textarea.pf-code { white-space: pre-wrap; word-break: break-all; }
 }
 
 /* The home headline is a full sentence now, so it runs a little smaller and wider than the old one. */
-.pf .hero-title { font-size: clamp(2.9rem, 6vw, 6rem); max-width: 11ch; line-height: 0.94; margin-top: 0; text-wrap: balance; }
+.pf .hero-title { font-size: clamp(2.5rem, 4.9vw, 4.875rem); max-width: 11ch; line-height: 1.01; margin-top: 0; text-wrap: balance; }
 
 /* The home hero: three things only (headline, one line, the search), with open space before the bricks start. */
 .pf .hero-content { max-width: min(100%, 640px); }
@@ -531,7 +532,7 @@ textarea.pf-code { white-space: pre-wrap; word-break: break-all; }
 .wall-key li { display: flex; align-items: center; gap: 8px; }
 .wall-swatch { width: 26px; height: 14px; border-radius: 4px; display: inline-block; }
 .wall { display: grid; gap: 18px; padding-bottom: clamp(32px, 5vw, 56px); }
-.wall-course { display: grid; gap: 6px; min-width: 0; }
+.wall-course { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; }
 .wall-cat { font-size: 0.875rem; font-weight: 800; color: var(--ink-2); margin: 0; }
 .wall-row { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; }
 .wall-row.offset { padding-left: 18px; }

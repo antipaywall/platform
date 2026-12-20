@@ -9,7 +9,7 @@
   gap: clamp(30px,4vw,64px); padding-block: clamp(32px,4.5vw,70px);
 }
 .story-intro { display: grid; gap: clamp(14px,1.6vw,23px); }
-.story-head .pf-title { font-size: clamp(2.5rem,4.55vw,4.15rem); line-height: 1.01; letter-spacing: -.028em; text-wrap: pretty; }
+.story-head .pf-title { font-size: clamp(2.25rem,4vw,3.625rem); line-height: 1.05; letter-spacing: -.028em; text-wrap: pretty; }
 .story-head .lede { font-size: clamp(1.15rem,1.6vw,1.4rem); line-height: 1.48; }
 .story-path, .byline { display: flex; align-items: center; flex-wrap: wrap; color: var(--ink-2); gap: 7px 12px; }
 .story-path { font-size: .79rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; }
@@ -31,7 +31,7 @@
 .investigation .reading, .investigation #methods { display: grid; grid-template-columns: minmax(0,1fr); gap: 20px; overflow-wrap: anywhere; }
 .investigation .reading > p { font-size: clamp(1.125rem, 1.45vw, 1.25rem); line-height: 1.66; }
 .investigation .reading > p:first-child { font-size: clamp(1.22rem, 1.67vw, 1.47rem); line-height: 1.54; }
-.investigation .reading .pf-h2 { margin: .85em 0 0; font-size: clamp(1.85rem, 2.8vw, 2.55rem); letter-spacing: -.022em; line-height: 1.09; text-wrap: pretty; }
+.investigation .reading .pf-h2 { margin: .85em 0 0; font-size: clamp(1.65rem, 2.55vw, 2.3rem); letter-spacing: -.022em; line-height: 1.09; text-wrap: pretty; }
 .investigation .reading figure { margin: 10px 0; }
 .investigation .reading .pf-panel, .investigation .reading > details, .investigation #methods > details {
   background: var(--milk); border-radius: 8px; box-shadow: none; border-block: 1px solid var(--line);
@@ -54,7 +54,7 @@
 .next-story { padding-block: 40px; }
 .next-story a { display: grid; align-items: center; grid-template-columns: 280px minmax(0, 590px); gap: 28px; text-decoration: none; }
 .next-story span { font-weight: 700; font-size: .86rem; color: var(--ink-2); }
-.next-story h2 { margin-top: 9px; font: 800 clamp(1.65rem,2.7vw,2.4rem)/1.06 var(--display); letter-spacing: -.023em; }
+.next-story h2 { margin-top: 9px; font: 700 clamp(1.5rem,2.4vw,2.1rem)/1.1 var(--display); letter-spacing: -.023em; }
 .next-story a:hover h2 { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .15em; }
 @media (max-width: 1100px) { .story-columns { grid-template-columns: 175px minmax(0,1fr); } }
 @media (max-width: 980px) {
@@ -65,7 +65,7 @@
 }
 @media (max-width: 899px) {
   .story-head { grid-template-columns: minmax(0,1fr); gap: 24px; max-width: calc(720px + 2 * var(--gutter)); }
-  .story-head .pf-title { font-size: clamp(2.25rem, 7.9vw, 3.6rem); }
+  .story-head .pf-title { font-size: clamp(2rem, 7vw, 3.125rem); }
   .story-columns { padding-top: 24px; }
 }
 @media (max-width: 699px) {
