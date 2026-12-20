@@ -123,7 +123,7 @@ const input = (Astro.url.searchParams.get('q') || '').trim().slice(0, 300);
       const search = '?q='+encodeURIComponent(q);
       history.replaceState(null, '', location.pathname+search);
       const response = await fetch('/api/license-check'+search, {
-        headers: { accept:'application/json' }, signal:controller.signal, credentials:'omit', referrerPolicy:'no-referrer'
+        headers: { accept:'application/json' }, signal:controller.signal, credentials:'same-origin', referrerPolicy:'no-referrer'
       });
       const result = await response.json();
       if (controller.signal.aborted) return;
