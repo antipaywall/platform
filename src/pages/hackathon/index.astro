@@ -127,11 +127,12 @@ import VercelAnalytics from '../../components/VercelAnalytics.astro';
 
       <div class="wrap hero-body">
         <div class="hero-content" data-clear>
-          <p class="chip"><span class="pulse"></span>Season 1 · Free to enter</p>
+          <p class="chip"><span class="pulse"></span>Season 1. Free to enter. Dates announced once {need}+ builders are in.</p>
           <h1 class="display hero-title">The open-source hackathon owned by its builders.</h1>
           <p class="lede hero-lede">
-            Build a free alternative in one week. The community funds the prize pool, an independent
-            nonprofit will hold it, and builders will choose the winners by public vote.
+            Free to enter, one week to build. The community funds the prize pool, an independent
+            nonprofit will hold it, and the builders will pick the winners by public vote. We
+            take nothing.
           </p>
           <div class="actions">
             <a class="key key-big" href="/hackathon/join/build">
@@ -159,7 +160,7 @@ import VercelAnalytics from '../../components/VercelAnalytics.astro';
           </div>
         </div>
       </div>
-      <p class="hint chip" aria-hidden="true">Knock out a brick to reveal an idea.</p>
+      <p class="hint chip" aria-hidden="true">Each brick is something people pay monthly for. Knock one out.{wallIdeas.length > 0 && ' The bold ones are real ideas.'}</p>
     </section>
 
     <main>

@@ -162,13 +162,9 @@ const { id, placeholder = 'A tool you pay for, or what you need it to do', butto
         e.preventDefault();
         if (at === 0) input.focus();
         else links[at - 1].focus();
-      } else if (e.key === 'Escape' && !panel.hidden) {
-        e.preventDefault();
-        clearTimeout(timer);
-        latest = '';
-        // Focusing the input can reopen the panel. Close it after restoring focus.
-        input.focus();
+      } else if (e.key === 'Escape') {
         open(false);
+        input.focus();
       }
     });
     document.addEventListener('click', (e) => {

@@ -1,34 +1,28 @@
 /* Antipaywall design system.
    Idea: a paywalled thing is a dark brick. A free thing is a painted one.
-   Warm paper and graphite for reading. Keep the six paints for the wall and status cues. */
+   Six paints share one lightness and one strength, so any mix of them sits together. */
 
 :root {
   color-scheme: light;
 
-  --milk: #faf9f5;
-  --milk-2: #eeeee8;
+  --milk: oklch(0.972 0.01 310);
+  --milk-2: oklch(0.94 0.016 310);
   --card: #fff;
-  --ink: #1d211f;
-  --ink-2: #4b514e;
-  --ink-3: #646963;
-  --line: rgb(29 33 31 / 0.16);
-  --accent: #b83c21;
-  --accent-edge: #862b19;
+  --ink: oklch(0.23 0.045 310);
+  --ink-2: oklch(0.47 0.035 310);
+  --ink-3: oklch(0.66 0.025 310);
+  --line: oklch(0.23 0.045 310 / 0.12);
 
-  --tomato: #f47e5f;
-  --marigold: #efc16e;
-  --mint: #91d3b0;
-  --sky: #9fc8df;
-  --lilac: #bfb8dd;
-  --pink: #e6a6a0;
+  --tomato: oklch(0.72 0.175 32);
+  --marigold: oklch(0.86 0.14 84);
+  --mint: oklch(0.86 0.105 165);
+  --sky: oklch(0.82 0.09 238);
+  --lilac: oklch(0.8 0.105 300);
+  --pink: oklch(0.82 0.11 352);
 
-  --wall: #2b302f;
-  --wall-edge: #171b1a;
-  --wall-ink: #d5d9d5;
-  --brick-radius: 7px;
-  --panel-radius: 12px;
-  --panel-shadow: 0 0 0 1px var(--line), 0 2px 5px rgb(29 33 31 / 0.04);
-  --title-size: clamp(2.4rem, 4.6vw, 4rem);
+  --wall: oklch(0.27 0.045 310);
+  --wall-edge: oklch(0.17 0.04 310);
+  --wall-ink: oklch(0.7 0.035 310);
 
   --display: 'Cabinet Grotesk', system-ui, sans-serif;
   --text: 'Satoshi', system-ui, sans-serif;
@@ -38,9 +32,9 @@
 
   --gutter: clamp(16px, 4vw, 56px);
   --measure: 60ch;
-  --r: 8px;
+  --r: 14px;
   /* Height of the sticky header. Anchors and the hero leave this much room. */
-  --head-h: 72px;
+  --head-h: 74px;
 }
 
 *,
@@ -80,7 +74,7 @@ a {
 }
 
 :focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid var(--tomato);
   outline-offset: 3px;
   border-radius: 6px;
 }
@@ -99,7 +93,7 @@ a {
 .display {
   font-family: var(--display);
   font-weight: 700;
-  line-height: 1.02;
+  line-height: 1.01;
   letter-spacing: -0.035em;
   text-wrap: balance;
 }
@@ -107,15 +101,15 @@ a {
 .section-title {
   font-family: var(--display);
   font-weight: 700;
-  font-size: clamp(2.125rem, 4.2vw, 3.75rem);
+  font-size: clamp(2.125rem, 4.6vw, 4rem);
   line-height: 1.04;
   letter-spacing: -0.035em;
   text-wrap: balance;
 }
 
 .lede {
-  font-size: clamp(1.0625rem, 1.36vw, 1.25rem);
-  line-height: 1.5;
+  font-size: clamp(1.125rem, 1.45vw, 1.3125rem);
+  line-height: 1.45;
   max-width: var(--measure);
   color: var(--ink-2);
   text-wrap: pretty;
@@ -129,26 +123,26 @@ a {
    --k is its face, --ke its edge. */
 .key {
   --k: var(--ink);
-  --ke: var(--wall-edge);
+  --ke: oklch(0.12 0.03 310);
   --kt: #fff;
-  --depth: 2px;
+  --depth: 5px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.6em;
-  min-height: 48px;
-  padding: 0 1.2em var(--depth);
+  min-height: 54px;
+  padding: 0 1.35em var(--depth);
   border: 0;
   border-radius: var(--r);
   background: var(--k);
   color: var(--kt);
-  font: 700 1rem/1.15 var(--text);
+  font: 700 1.0625rem/1 var(--text);
   text-decoration: none;
   cursor: pointer;
   box-shadow:
     inset 0 calc(var(--depth) * -1) 0 var(--ke),
-    0 1px 3px rgb(29 33 31 / 0.08),
-    0 0 0 1px color-mix(in srgb, var(--ke) 38%, transparent);
+    inset 0 1px 0 rgb(255 255 255 / 0.28),
+    0 10px 24px -12px color-mix(in oklab, var(--ke) 70%, transparent);
   transition:
     transform 160ms var(--out),
     box-shadow 160ms var(--out),
@@ -158,27 +152,26 @@ a {
   transform: translateY(-1px);
 }
 .key:active {
-  --depth: 0px;
-  transform: translateY(1px);
+  --depth: 2px;
+  transform: translateY(3px);
   transition-duration: 60ms;
 }
 .key-big {
-  min-height: 56px;
-  padding-inline: 1.25em;
-  font-size: 1.0625rem;
+  min-height: 64px;
+  padding-inline: 1.5em;
+  font-size: 1.1875rem;
+  --depth: 6px;
 }
 .key-milk {
   --k: #fff;
-  --ke: #c9cbc5;
+  --ke: oklch(0.86 0.03 310);
   --kt: var(--ink);
 }
 .key-tomato {
-  --k: var(--accent);
-  --ke: var(--accent-edge);
-  --kt: #fff;
-}
-.key-tomato:hover {
-  --k: #a0351d;
+  --k: var(--tomato);
+  --ke: oklch(0.56 0.17 30);
+  /* Ink, not white: white on this colour is too faint to read comfortably. */
+  --kt: var(--ink);
 }
 .key-marigold {
   --k: var(--marigold);
@@ -187,19 +180,19 @@ a {
 }
 
 /* Paints, for anything that is free or open. */
-.p1 { --p: var(--tomato); --pe: color-mix(in srgb, var(--p) 76%, var(--ink)); }
-.p2 { --p: var(--marigold); --pe: color-mix(in srgb, var(--p) 76%, var(--ink)); }
-.p3 { --p: var(--mint); --pe: color-mix(in srgb, var(--p) 76%, var(--ink)); }
-.p4 { --p: var(--sky); --pe: color-mix(in srgb, var(--p) 76%, var(--ink)); }
-.p5 { --p: var(--lilac); --pe: color-mix(in srgb, var(--p) 76%, var(--ink)); }
-.p6 { --p: var(--pink); --pe: color-mix(in srgb, var(--p) 76%, var(--ink)); }
+.p1 { --p: var(--tomato); --pe: oklch(0.56 0.17 30); }
+.p2 { --p: var(--marigold); --pe: oklch(0.72 0.14 78); }
+.p3 { --p: var(--mint); --pe: oklch(0.7 0.1 165); }
+.p4 { --p: var(--sky); --pe: oklch(0.66 0.09 240); }
+.p5 { --p: var(--lilac); --pe: oklch(0.63 0.11 300); }
+.p6 { --p: var(--pink); --pe: oklch(0.66 0.12 352); }
 
 .chip {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 6px 11px;
-  border-radius: var(--r);
+  padding: 7px 13px;
+  border-radius: 999px;
   background: var(--card);
   box-shadow: 0 0 0 1px var(--line);
   font-size: 0.9375rem;
@@ -319,7 +312,7 @@ a.pwho-name {
   padding: 0 16px 3px;
   border-radius: var(--r);
   background: var(--milk);
-  box-shadow: inset 0 0 0 1.5px rgb(29 33 31 / 0.22);
+  box-shadow: inset 0 0 0 1.5px oklch(0.23 0.045 310 / 0.22);
   font-weight: 700;
   cursor: pointer;
 }

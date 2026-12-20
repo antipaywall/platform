@@ -1,12 +1,12 @@
 ---
 // The paywall, as a wall. It covers the hero on load, then the bricks in front
 // of the content fall away. The rest can be knocked out by hand; each leaves
-// an open, free slot behind.
+// an open, free slot behind. No brands and no prices: only kinds of tools.
 // Without JavaScript the wall is simply not drawn.
 //
 // Real ideas people have posted take the slots nearest the headline: their bricks
 // always come loose, and the slot behind links to the idea and shows its hearts.
-// The remaining slots show paid products, falling back to generic kinds of tools.
+// The rest of the wall is filled with generic kinds of tools.
 interface Props {
   ideas?: { slug: string; title: string; hearts: number }[];
   /** Real paid products to paint the wall with. Each fallen brick opens onto its free alternatives. */
@@ -46,11 +46,7 @@ const { ideas = [], products = [], yoursHref = '/hackathon/join', roomy = false 
   type RealIdea = { slug: string; title: string; hearts: number };
   let ideas: RealIdea[] = [];
   try {
-    const ranked: RealIdea[] = JSON.parse(wall?.dataset.ideas ?? '[]');
-    // Keep the first entry when two ideas share a headline or a link.
-    ideas = ranked.filter((idea, i) =>
-      ranked.findIndex((other) => other.title === idea.title || other.slug === idea.slug) === i,
-    );
+    ideas = JSON.parse(wall?.dataset.ideas ?? '[]');
   } catch {
     ideas = [];
   }
@@ -119,102 +115,106 @@ const { ideas = [], products = [], yoursHref = '/hackathon/join', roomy = false 
     });
     const main = zones[zones.length - 1];
     const rand = rng(7);
+    const rows = Math.ceil(H / (bh + gap)) + 1;
+    const cols = Math.ceil(W / (bw + gap)) + 2;
     const frag = document.createDocumentFragment();
     const standing: HTMLElement[] = [];
-    // Reserve the idea slots before dealing out names. Only visible tool bricks
-    // should advance the sequence, regardless of how many columns the wall has.
-    type Cell = { x: number; y: number; hit: boolean; yours: boolean; idea?: RealIdea };
-    const cells: Cell[] = [];
     let yoursPlaced = false;
-    for (let r = 0; r * (bh + gap) < H; r++) {
-      const y = r * (bh + gap);
-      const start = -(r % 2 ? bw / 2 : 0) - gap;
-      for (let x = start; x < W; x += bw + gap) {
+    let lastSlot: HTMLElement | null = null;
+    const open: { slot: HTMLElement; brick: HTMLElement; x: number; y: number }[] = [];
+    let n = 0;
+
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const x = c * (bw + gap) - (r % 2 ? bw / 2 : 0) - gap;
+        const y = r * (bh + gap);
         const hit = zones.some((z) => x < z.r && x + bw > z.l && y < z.b && y + bh > z.t);
+        const name = names[(n++ * stride + r * 5) % names.length];
+        const tone = rand();
         if (hit && !intro) continue;
-        const yours = !hit && !yoursPlaced && main && x > main.r && x + bw <= W
-          && y > main.t + (main.b - main.t) * 0.45 && y + bh <= H;
-        if (yours) yoursPlaced = true;
-        cells.push({ x, y, hit, yours });
-      }
-    }
 
-    // Real ideas take the fully visible slots nearest the headline.
-    if (ideas.length && main) {
-      const cx = Math.min(main.r, W - bw);
-      const cy = (main.t + main.b) / 2;
-      const near = cells
-        .filter((o) => !o.hit && !o.yours && o.x >= 0 && o.x + bw <= W && o.y + bh <= H)
-        .sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy));
-      ideas.slice(0, near.length).forEach((idea, i) => {
-        near[i].idea = idea;
-      });
-    }
+        const pos = `left:${x}px;top:${y}px;width:${bw}px;height:${bh}px;`;
+        if (!hit) {
+          // The slot left behind when this brick goes.
+          const yours = !yoursPlaced && main && x > main.r && y > main.t + (main.b - main.t) * 0.45;
+          const slot = document.createElement(yours ? 'a' : 'div');
+          slot.className = yours ? 'slot yours' : `slot p${1 + Math.floor(rand() * 6)}`;
+          slot.style.cssText = pos;
+          if (yours) {
+            (slot as HTMLAnchorElement).href = yoursHref;
+            slot.tabIndex = -1;
+            slot.innerHTML = '<span class="name">Your idea here</span><span class="tag">+</span>';
+            yoursPlaced = true;
+          } else {
+            const sn = document.createElement('span');
+            sn.className = 'name';
+            sn.textContent = name;
+            const st = document.createElement('span');
+            st.className = 'tag';
+            st.textContent = 'free';
+            slot.append(sn, st);
+          }
+          // A real product's slot opens onto its free alternatives.
+          const product = productBy.get(name);
+          if (product && !yours) {
+            const link = document.createElement('a');
+            link.className = slot.className;
+            link.style.cssText = pos;
+            link.href = `/free-alternatives/${encodeURIComponent(product.slug)}`;
+            link.title = product.free > 0 ? `Free ${product.name}: ${product.free} open-source ${product.free === 1 ? 'option' : 'options'}` : `Free ${product.name}: wanted, not built yet`;
+            link.tabIndex = -1;
+            const label = document.createElement('span');
+            label.className = 'name';
+            label.textContent = `Free ${product.name}`;
+            const tag = document.createElement('span');
+            tag.className = 'tag';
+            tag.textContent = product.free > 0 ? `${product.free} free` : 'wanted';
+            link.append(label, tag);
+            frag.append(link);
+            lastSlot = link;
+            const brick = document.createElement('div');
+            brick.className = 'brick';
+            brick.style.cssText = pos + `--t:${tone.toFixed(2)};`;
+            const bn = document.createElement('span');
+            bn.className = 'name';
+            bn.textContent = product.name;
+            const bt = document.createElement('span');
+            bt.className = 'tag';
+            bt.textContent = '$/mo';
+            brick.append(bn, bt);
+            frag.append(brick);
+            slots.set(brick, link);
+            standing.push(brick);
+            open.push({ slot: link, brick, x, y });
+            continue;
+          }
+          frag.append(slot);
+          if (yours) continue;
+          lastSlot = slot;
+        }
 
-    const real = new Set<HTMLElement>();
-    let toolIndex = 0;
-    let introIndex = cells.filter((cell) => !cell.hit && !cell.yours && !cell.idea).length;
-    for (const { x, y, hit, yours, idea } of cells) {
-      const pos = `left:${x}px;top:${y}px;width:${bw}px;height:${bh}px;`;
-      if (yours) {
-        const slot = document.createElement('a');
-        slot.className = 'slot yours';
-        slot.style.cssText = pos;
-        slot.href = yoursHref;
-        slot.tabIndex = -1;
-        slot.innerHTML = '<span class="name">Your idea here</span><span class="tag">+</span>';
-        frag.append(slot);
-        continue;
-      }
-
-      const name = idea?.title ?? names[((hit ? introIndex++ : toolIndex++) * stride) % names.length];
-      const brick = document.createElement('div');
-      brick.className = 'brick';
-      brick.style.cssText = pos + `--t:${rand().toFixed(2)};`;
-      const bn = document.createElement('span');
-      bn.className = 'name';
-      bn.textContent = name;
-      const bt = document.createElement('span');
-      bt.className = 'tag';
-      if (idea) bt.textContent = 'wanted';
-      brick.append(bn, bt);
-
-      if (hit) {
-        brick.dataset.intro = '1';
+        const brick = document.createElement('div');
+        brick.className = 'brick';
+        brick.style.cssText = pos + `--t:${tone.toFixed(2)};`;
+        const bn = document.createElement('span');
+        bn.className = 'name';
+        bn.textContent = name;
+        const bt = document.createElement('span');
+        bt.className = 'tag';
+        bt.textContent = '$/mo';
+        brick.append(bn, bt);
         frag.append(brick);
-        const d = Math.hypot(x - (main?.l ?? 0), y - (main?.t ?? 0));
-        fall(brick, 520 + d * 0.55 + rand() * 160);
-        continue;
-      }
+        if (!hit && lastSlot) slots.set(brick, lastSlot);
 
-      const product = productBy.get(name);
-      const slot = document.createElement(idea || product ? 'a' : 'div');
-      slot.className = `slot p${1 + Math.floor(rand() * 6)}`;
-      slot.style.cssText = pos;
-      const label = document.createElement('span');
-      label.className = 'name';
-      label.textContent = name;
-      const tag = document.createElement('span');
-      tag.className = 'tag';
-      tag.textContent = 'free';
-      if (idea) {
-        slot.classList.add('real');
-        slot.setAttribute('href', `/ideas/${encodeURIComponent(idea.slug)}`);
-        slot.title = idea.title;
-        slot.tabIndex = -1;
-        tag.textContent = idea.hearts > 0 ? `♥ ${idea.hearts}` : 'wanted';
-        real.add(brick);
-      } else if (product) {
-        slot.setAttribute('href', `/free-alternatives/${encodeURIComponent(product.slug)}`);
-        slot.title = product.free > 0 ? `Free ${product.name}: ${product.free} open-source ${product.free === 1 ? 'option' : 'options'}` : `Free ${product.name}: wanted, not built yet`;
-        slot.tabIndex = -1;
-        label.textContent = `Free ${product.name}`;
-        tag.textContent = product.free > 0 ? `${product.free} free` : 'wanted';
+        if (hit) {
+          brick.dataset.intro = '1';
+          const d = Math.hypot(x - (main?.l ?? 0), y - (main?.t ?? 0));
+          fall(brick, 520 + d * 0.55 + rand() * 160);
+        } else {
+          standing.push(brick);
+          if (lastSlot) open.push({ slot: lastSlot, brick, x, y });
+        }
       }
-      slot.append(label, tag);
-      frag.append(slot, brick);
-      slots.set(brick, slot);
-      standing.push(brick);
     }
 
     if (intro) {
@@ -231,6 +231,37 @@ const { ideas = [], products = [], yoursHref = '/hackathon/join', roomy = false 
         { duration: 900, delay: 430, fill: 'forwards' },
       );
       g.onfinish = () => gate.remove();
+    }
+
+    // Real ideas take the fully visible slots nearest the headline.
+    const real = new Set<HTMLElement>();
+    if (ideas.length && main) {
+      const cx = Math.min(main.r, W - bw);
+      const cy = (main.t + main.b) / 2;
+      const near = open
+        .filter((o) => o.x >= 0 && o.x + bw <= W && o.y + bh <= H)
+        .sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy));
+      ideas.slice(0, near.length).forEach((idea, i) => {
+        const { slot, brick } = near[i];
+        const link = document.createElement('a');
+        link.className = slot.className + ' real';
+        link.style.cssText = slot.style.cssText;
+        link.href = `/ideas/${encodeURIComponent(idea.slug)}`;
+        link.title = idea.title;
+        link.tabIndex = -1;
+        const name = document.createElement('span');
+        name.className = 'name';
+        name.textContent = idea.title;
+        const tag = document.createElement('span');
+        tag.className = 'tag';
+        tag.textContent = idea.hearts > 0 ? `♥ ${idea.hearts}` : 'wanted';
+        link.append(name, tag);
+        slot.replaceWith(link);
+        slots.set(brick, link);
+        brick.querySelector('.name')!.textContent = idea.title;
+        brick.querySelector('.tag')!.textContent = 'wanted';
+        real.add(brick);
+      });
     }
 
     wall.append(frag);
@@ -308,8 +339,8 @@ const { ideas = [], products = [], yoursHref = '/hackathon/join', roomy = false 
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: 0 clamp(9px, 1vw, 16px) 3px;
-    border-radius: var(--brick-radius);
+    padding: 0 clamp(10px, 1vw, 16px) 5px;
+    border-radius: 12px;
   }
   .wall .name {
     overflow: hidden;
@@ -319,7 +350,7 @@ const { ideas = [], products = [], yoursHref = '/hackathon/join', roomy = false 
     flex: none;
     font-size: 0.82em;
     padding: 3px 7px;
-    border-radius: 4px;
+    border-radius: 999px;
   }
 
   /* Paywalled: dark, heavy, all the same. */
@@ -327,37 +358,16 @@ const { ideas = [], products = [], yoursHref = '/hackathon/join', roomy = false 
     pointer-events: auto;
     cursor: pointer;
     color: var(--wall-ink);
-    background: oklch(calc(0.27 + var(--t) * 0.055) 0.009 165);
+    background: oklch(calc(0.25 + var(--t) * 0.045) 0.045 310);
     box-shadow:
-      inset 0 -3px 0 var(--wall-edge),
+      inset 0 -5px 0 var(--wall-edge),
       inset 0 1px 0 rgb(255 255 255 / 0.1),
-      0 1px 2px rgb(29 33 31 / 0.1);
+      0 2px 3px rgb(20 10 30 / 0.25);
     will-change: transform;
   }
   .wall .brick .tag {
     background: rgb(255 255 255 / 0.07);
-    color: #c8ccc9;
-  }
-
-  /* A lock leaves room for tool names without implying a monthly billing cycle. */
-  .wall .brick .tag:empty {
-    width: 11px;
-    height: 9px;
-    position: relative;
-    margin-top: 4px;
-    padding: 0;
-    border: 1.5px solid currentColor;
-    border-radius: 2px;
-    background: none;
-    opacity: 0.76;
-  }
-  .wall .brick .tag:empty::before {
-    content: '';
-    position: absolute;
-    inset: -6px 1px 100%;
-    border: 1.5px solid currentColor;
-    border-bottom: 0;
-    border-radius: 5px 5px 0 0;
+    color: oklch(0.6 0.03 310);
   }
 
   /* Free: painted. Hidden until its dark brick is knocked away. */
@@ -365,7 +375,7 @@ const { ideas = [], products = [], yoursHref = '/hackathon/join', roomy = false 
     color: var(--ink);
     background: var(--p);
     box-shadow:
-      inset 0 -3px 0 var(--pe),
+      inset 0 -5px 0 var(--pe),
       inset 0 1px 0 rgb(255 255 255 / 0.5);
     text-decoration: none;
     opacity: 0;
@@ -402,7 +412,7 @@ const { ideas = [], products = [], yoursHref = '/hackathon/join', roomy = false 
     background: var(--card);
     box-shadow:
       inset 0 0 0 2px var(--ink),
-      inset 0 -3px 0 var(--ink);
+      inset 0 -5px 0 var(--ink);
   }
   .wall .slot.yours .tag {
     background: var(--ink);
@@ -426,7 +436,7 @@ const { ideas = [], products = [], yoursHref = '/hackathon/join', roomy = false 
     align-items: center;
     gap: 14px;
     padding: 14px 14px 14px 22px;
-    border-radius: var(--panel-radius);
+    border-radius: 18px;
     background: #fff;
     color: var(--ink);
     font-size: clamp(0.9375rem, 1.3vw, 1.1875rem);

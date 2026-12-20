@@ -36,7 +36,7 @@ const nearby = [...new Set([1, f.page - 1, f.page, f.page + 1, pages])].filter((
       <p class="lede">
         {f.all
           ? 'Every public GitHub project Antipaywall follows, including the ones not yet matched to a paid tool.'
-          : 'Find open-source alternatives by category, topic or license.'}
+          : 'Open-source projects that do the job of software people pay for. Each one links to its code, license, contributors and star history.'}
       </p>
       <form class="ex-search" method="get" action="/explore" role="search">
         {f.all && <input type="hidden" name="show" value="all" />}
@@ -145,7 +145,7 @@ const nearby = [...new Set([1, f.page - 1, f.page, f.page + 1, pages])].filter((
   .ex-search { display: flex; gap: 10px; flex-wrap: wrap; }
   .ex-search { flex-wrap: nowrap; }
   .ex-search input {
-    flex: 1 1 0; min-width: 0; min-height: 52px; padding: 0 18px; border-radius: var(--r); border: 0; font: inherit; font-size: 1.0625rem;
+    flex: 1 1 0; min-width: 0; min-height: 52px; padding: 0 18px; border-radius: 14px; border: 0; font: inherit; font-size: 1.0625rem;
     background: var(--card); color: var(--ink); box-shadow: 0 0 0 1.5px var(--line);
   }
   .ex-search input:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--ink); }
@@ -170,7 +170,7 @@ const nearby = [...new Set([1, f.page - 1, f.page, f.page + 1, pages])].filter((
   .ex-bar > * { min-width: 0; }
   .ex-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
   .ex-bar p { margin: 0; }
-  .ex-sort { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: var(--r); background: var(--milk-2); }
+  .ex-sort { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px; border-radius: 14px; background: var(--milk-2); }
   .ex-sort a { padding: 7px 12px; border-radius: 10px; text-decoration: none; color: var(--ink-2); font-weight: 700; font-size: 0.875rem; }
   .ex-sort a:hover { color: var(--ink); }
   .ex-sort a[aria-current='true'] { background: var(--card); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
@@ -185,7 +185,7 @@ const nearby = [...new Set([1, f.page - 1, f.page, f.page + 1, pages])].filter((
   @media (max-width: 900px) {
     .ex-body { grid-template-columns: 1fr; gap: 16px; }
     .ex-side { position: static; max-height: none; overflow: visible; padding: 0; }
-    .ex-filters { background: var(--card); border-radius: var(--panel-radius); box-shadow: 0 0 0 1px var(--line); padding: 4px 16px; }
+    .ex-filters { background: var(--card); border-radius: 18px; box-shadow: 0 0 0 1px var(--line); padding: 4px 16px; }
     .ex-filters > summary { padding: 14px 0; cursor: pointer; }
     .ex-filters > summary::after { content: '+'; margin-left: auto; font-size: 1.4rem; }
     .ex-filters[open] > summary::after { content: '–'; }
