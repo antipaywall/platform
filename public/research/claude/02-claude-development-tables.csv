@@ -1,0 +1,20 @@
+Claude_names,name_count,release_month,hardware_software_field,frameworks,scope,source,heading
+Sonnet 5.5,1,September 2026,Absent,Not specified in this table,Unspecified,https://www.anthropic.com/transparency/model-report,Claude Sonnet 5.5 Summary Table
+Haiku 5.5,1,October 2026,Absent,Not specified in this table,Unspecified,https://www.anthropic.com/transparency/model-report,Claude Haiku 5.5 Summary Table
+Opus 5.5,1,September 2026,Absent,Not specified in this table,Unspecified,https://www.anthropic.com/transparency/model-report,Claude Opus 5.5 Summary Table
+Fable 5.1,1,September 2026,Absent,Not specified in this table,Unspecified,https://www.anthropic.com/transparency/model-report,Claude Fable 5.1 Summary Table
+Mythos 5.1,1,September 2026,Absent,Not specified in this table,Unspecified,https://www.anthropic.com/transparency/model-report,Claude Mythos 5.1 Summary Table
+Opus 5,1,July 2026,Present,"PyTorch, JAX, Triton",Development,https://www.anthropic.com/transparency/model-report,Claude Opus 5 Summary Table
+Sonnet 5,1,June 2026,Present,"PyTorch, JAX, Triton",Development,https://www.anthropic.com/transparency/model-report,Claude Sonnet 5 Summary Table
+Fable 5,1,June 2026,Absent,Not specified in this table,Unspecified,https://www.anthropic.com/transparency/model-report,Claude Fable 5 Summary Table
+Mythos 5,1,June 2026,Absent,Not specified in this table,Unspecified,https://www.anthropic.com/transparency/model-report,Claude Mythos 5 Summary Table
+Opus 4.8,1,May 2026,Present,"PyTorch, JAX, Triton",Development,https://www.anthropic.com/transparency/model-report,Claude Opus 4.8 Summary Table
+Opus 4.7,1,April 2026,Present,"PyTorch, JAX, Triton",Development,https://www.anthropic.com/transparency/model-report,Claude Opus 4.7 Summary Table
+Mythos Preview,1,April 2026,Present,"PyTorch, JAX, Triton",Development,https://www.anthropic.com/transparency/model-report,Claude Mythos Preview Summary Table
+Sonnet 4.6,1,February 2026,Present,"PyTorch, JAX, Triton",Development,https://www.anthropic.com/transparency/model-report,Claude Sonnet 4.6 Summary Table
+Opus 4.6,1,February 2026,Present,"PyTorch, JAX, Triton",Development,https://www.anthropic.com/transparency/model-report,Claude Opus 4.6 Summary Table
+Opus 4.5,1,November 2025,Present,"PyTorch, JAX, Triton",Development,https://www.anthropic.com/transparency/model-report,Claude Opus 4.5 Summary Table
+Haiku 4.5,1,October 2025,Present,"PyTorch, JAX, Triton",Development,https://www.anthropic.com/transparency/model-report,Claude Haiku 4.5 Summary Table
+Sonnet 4.5,1,September 2025,Present,"PyTorch, JAX, Triton",Development,https://www.anthropic.com/transparency/model-report,Claude Sonnet 4.5 Summary Table
+Opus 4 + Sonnet 4,2,May 2025,Present,"PyTorch, JAX, Triton",Development,https://www.anthropic.com/transparency/model-report,Claude Opus 4 and Claude Sonnet 4 Summary Table
+3.7 Sonnet,1,Feb 2025,Present,"PyTorch, JAX, Triton",Development,https://www.anthropic.com/transparency/model-report,Claude 3.7 Sonnet Summary Table

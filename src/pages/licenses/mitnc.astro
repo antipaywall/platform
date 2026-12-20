@@ -1,0 +1,129 @@
+---
+import Platform from '../../layouts/Platform.astro';
+import ResearchNav from '../../components/ResearchNav.astro';
+import { feed, source, types, findProjects, getDirectory, perPage } from '../../lib/mitnc';
+const { entries, asOf, status } = await getDirectory();
+const sample = status === 'examples';
+const { matches, count, q, kind, order, page, pages, href } = findProjects(entries, Astro.url.searchParams);
+const n = (x: number) => x.toLocaleString('en-US');
+const date = (iso: string) => new Date(iso).toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric', timeZone:'UTC'});
+const owners = new Set(entries.map(x=>x.name.split('/')[0].toLowerCase())).size;
+const migrated = entries.filter(x => x.kind === 'Migrated').length;
+---
+<Platform title="Projects using the MIT + No Claude license" description="Search GitHub projects with MITNC license files. Inspect the change, compare releases and see when each record was checked." noindex={Boolean(Astro.url.search)}>
+  <div class="wrap">
+    <ResearchNav />
+    <header>
+      <h1 class="pf-title">Who uses the <mark>“No Claude”</mark> license?</h1>
+      <p><a href="https://github.com/the-shop/mitnc/blob/main/LICENSE">MITNC</a> excludes Anthropic from its grant of permissions.
+        Its authors call it source-available. Projects licensed solely under these terms don’t qualify under our <a href="/hackathon/rules">open-source rules</a>.</p>
+    </header>
+    {sample ? <p class="message" role="status">The full directory is unavailable. Here are six license files we checked on December 20, 2026. <a href={source}>See the source index</a>.</p> :
+      <div class="totals">
+        <div><b>{n(entries.length)}</b> repositories</div>
+        <div><b>{n(owners)}</b> owner accounts</div>
+        <div><b>{n(migrated)}</b> switched from another license</div>
+      </div>}
+    <div class="source">
+      <span>{status==='cached' ? 'Last saved results. Refresh failed. ' : ''}{sample ? 'Selected examples' : <>From <a href={source}>MITNC Pulse</a> · {date(asOf)}, {asOf.slice(11,16)} UTC · Forks excluded</>}</span>
+      <a href="#method">How we count</a>
+    </div>
+    <section id="results" aria-label="Directory">
+      <form action="/licenses/mitnc#results" role="search">
+        <label>Find a project<input type="search" name="q" value={q} maxlength="120" placeholder="Owner, repo, language or previous license" /></label>
+        {!sample && <>
+          <label>How it started<select name="type" class="pf-select">
+            <option value="">All changes</option>
+            {Object.entries(types).map(([value,label]) => <option value={value} selected={kind===value}>{label}</option>)}
+          </select></label>
+          <label>Order by<select name="sort" class="pf-select">
+            <option value="stars" selected={order==='stars'}>Most stars</option>
+            <option value="recent" selected={order==='recent'}>Latest change</option>
+            <option value="name" selected={order==='name'}>Name</option>
+          </select></label>
+        </>}
+        <button class="key" type="submit">Search</button>
+      </form>
+      <div class="results-head">
+        <span>{count ? <>{n((page-1)*perPage+1)}–{n((page-1)*perPage+matches.length)} of {n(count)}</> : 'No matches'}{q && <> for “{q}”</>}</span>
+        {(q || kind || order!=='stars') && <a href="/licenses/mitnc#results">Clear filters</a>}
+      </div>
+      <ul>
+        {matches.map(r => (
+          <li>
+            <div class="project">
+              <a href={`https://github.com/${r.name}`}>{r.name}</a>
+              <small>{[r.language, r.stars !== null ? n(r.stars)+' stars' : ''].filter(Boolean).join(' · ')}</small>
+            </div>
+            <div>
+              <strong>{sample ? 'MITNC at this revision' : r.previous ? r.previous+' → MITNC' : types[r.kind]}</strong>
+              {r.commit && r.date && <small><a href={`https://github.com/${r.name}/commit/${r.commit}`}>Commit · {date(r.date)}</a></small>}
+            </div>
+            <div>
+              <a href={`https://github.com/${r.name}/blob/${r.head}/${r.path}`}>Read license ↗</a>
+              <small>Checked {date(r.checked)}</small>
+            </div>
+            <a class="compare" href={`/tools/license-check?q=${encodeURIComponent(r.name)}`} aria-label={`Compare versions of ${r.name}`}>Compare versions →</a>
+          </li>
+        ))}
+      </ul>
+      {!count && <p class="message">Try just the repository name. A missing result can mean the project hasn’t been indexed yet. <a href="/tools/license-check">Check it directly</a>.</p>}
+      {pages > 1 && <nav aria-label="Results pages">
+        {page>1 ? <a href={href(page-1)} rel="prev">← Previous</a> : <span />}
+        <span>Page {n(page)} of {n(pages)}</span>
+        {page<pages ? <a href={href(page+1)} rel="next">Next →</a> : <span />}
+      </nav>}
+    </section>
+    <section id="method">
+      <h2 class="pf-h2">How we count</h2>
+      <p>We use the <a href={feed}>public index</a> from <a href={source}>MITNC Pulse</a> by nagisanzenin. We count each repository once, skip forks and failed rechecks, and include only entries classified as MITNC with a link to the root license. One owner can change hundreds of projects. Coverage is partial.</p>
+      <p>“Switched” means the index recorded an earlier license. Adding a file alone doesn’t tell us which rights applied before. A project can change again after a check, and a published release can differ from its default branch.</p>
+      <p>We cache the index for 15 minutes. <a href={source+'/blob/main/LICENSE'}>Source terms</a> · <a href="/research/license-changes">Read how we checked our own directory</a></p>
+    </section>
+  </div>
+</Platform>
+<style>
+  header {display:grid;grid-template-columns:1.5fr 1fr;align-items:end;gap:5%;padding:clamp(28px,4.5vw,62px) 0 32px}
+  h1.pf-title{font-size:clamp(2.5rem,5.1vw,4.75rem);text-wrap:pretty;line-height:1.01}
+  mark{color:inherit;background:linear-gradient(transparent 57%,var(--marigold) 57% 92%,transparent 92%);white-space:nowrap}
+  header p,#method p,.source,small,.results-head{color:var(--ink-2)}
+  a{text-underline-offset:3px}
+  .totals{display:flex;flex-wrap:wrap;gap:12px 44px;padding:20px 0;border-block:1px solid var(--line)}
+  .totals div{display:flex;align-items:baseline;gap:10px;font-weight:700}
+  .totals b{font:800 2rem/1 var(--display);letter-spacing:-.03em}
+  .source,.results-head,nav{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:.94rem;font-weight:700;padding:14px 0;overflow-wrap:anywhere}
+  #results{padding-top:12px}
+  form{display:flex;align-items:end;flex-wrap:wrap;gap:14px}
+  label{display:grid;gap:6px;font-weight:700;font-size:.91rem;min-width:0}
+  label:first-child{flex:1 1 310px}
+  input,.pf-select{border:1px solid var(--ink-3);background:#fff;border-radius:10px;padding:0 13px;height:49px;min-width:0;width:100%;font:500 1rem var(--text);color:var(--ink);box-shadow:none}
+  .key{min-height:45px;margin-bottom:4px}
+  .results-head{padding:20px 0 12px}
+  ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--ink)}
+  li{display:grid;grid-template-columns:1.65fr 1fr 1fr auto;gap:16px;border-bottom:1px solid var(--line);align-items:center;padding:18px 0;font-weight:700;font-size:1rem}
+  li>div{min-width:0;overflow-wrap:anywhere}
+  .project>a{font-size:1.14rem;text-decoration:none}
+  li small{display:block;font-weight:500;font-size:.89rem;margin-top:2px}
+  .compare{font-weight:700;text-decoration:none}
+  li a:hover{text-decoration:underline}
+  .message{background:var(--milk-2);padding:18px;border-left:4px solid var(--marigold)}
+  #method{padding:32px 0 74px;max-width:72ch;display:grid;gap:14px}
+  @media(max-width:900px){
+    header {grid-template-columns:1fr;gap:16px}
+    label:first-child{flex-basis:100%}
+    label{flex:1}
+    li{grid-template-columns:1fr 1fr;gap:12px}
+    .compare{font-size:.94rem}
+  }
+  @media(max-width:540px){
+    .totals{display:grid}
+    .totals b{min-width:5ch;font-size:1.6rem}
+    .key{width:100%}
+    form{gap:10px}
+    li{font-size:.9rem}
+    li small{font-size:.82rem}
+    .project{grid-column:1/-1}
+    .compare{grid-column:1/-1}
+    .pf-select{font-size:.92rem;padding:0 8px}
+  }
+</style>

@@ -20,6 +20,7 @@ const links = [
   { href: '/ideas', label: 'Wanted', on: here.startsWith('/ideas') },
   { href: '/feed', label: 'Feed', on: here.startsWith('/feed') },
   { href: '/builders', label: 'Builders', on: here.startsWith('/builders') },
+  { href: '/research', label: 'Research', on: here.startsWith('/research') || here === '/licenses/mitnc' || here === '/tools/license-check' },
   { href: '/hackathon', label: 'Hackathon', on: here.startsWith('/hackathon') },
 ];
 // The hackathon is its own section: inside it, a second, smaller menu.

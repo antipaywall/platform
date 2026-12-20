@@ -1,0 +1,15 @@
+model,training_source,software_in_crawled_training_data,frameworks_in_corresponding_hub_table
+Fable 5.2,Claude Fable 5.2 and Claude Mythos 5.2 Training Data Summary.pdf,Yes,No corresponding table in snapshot
+Mythos 5.2,Claude Fable 5.2 and Claude Mythos 5.2 Training Data Summary.pdf,Yes,No corresponding table in snapshot
+Haiku 5.5,Claude Haiku 5.5 Training Data Summary (1).pdf,Yes,Not specified in this table
+Mythos 5,Claude Mythos 5 and Claude Fable 5 Training Data Summary .pdf,Yes,Not specified in this table
+Fable 5,Claude Mythos 5 and Claude Fable 5 Training Data Summary .pdf,Yes,Not specified in this table
+Opus 4.7,Claude Opus 4.7 Training Data Summary .pdf,Yes,"PyTorch, JAX, Triton"
+Opus 4.8,Claude Opus 4.8 Training Data Summary .pdf,Yes,"PyTorch, JAX, Triton"
+Opus 5,Claude Opus 5 Training Data Summary .pdf,Yes,"PyTorch, JAX, Triton"
+Opus 5.5,Claude Opus 5.5 Training Data Summary.pdf,Yes,Not specified in this table
+Sonnet 5,Claude Sonnet 5 Training Data Summary .pdf,Yes,"PyTorch, JAX, Triton"
+Sonnet 5.5,Claude Sonnet 5.5 Training Data Summary.pdf,Yes,Not specified in this table
+Fable 5.1,Claude Training Data Summary (Fable 5.1 + Mythos 5.1) PDF.pdf,Yes,Not specified in this table
+Mythos 5.1,Claude Training Data Summary (Fable 5.1 + Mythos 5.1) PDF.pdf,Yes,Not specified in this table
+Mythos Preview,_Claude Mythos Preview Training Data Summary .pdf,Yes,"PyTorch, JAX, Triton"

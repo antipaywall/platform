@@ -1,0 +1,80 @@
+---
+import Platform from '../../layouts/Platform.astro';
+import ResearchNav from '../../components/ResearchNav.astro';
+---
+<Platform title="Open source research" description="Investigations into the code AI companies use, the licenses maintainers choose and what actually ships. Read the source files and check every count." image="/research/anthropic.png" imageAlt="Anthropic used open-source code to train Claude. An excerpt from a training report." >
+  <div class="wrap">
+    <ResearchNav />
+    <header>
+      <h1 class="pf-title">Research</h1>
+      <p>We trace how companies use open source and what new license terms mean for developers. Check the evidence behind each story.</p>
+    </header>
+    <article>
+      <div class="lead">
+        <time datetime="2026-12-20">December 20, 2026</time>
+        <h2><a href="/research/anthropic">Anthropic used <span class="keep">open-source</span> code to train Claude</a></h2>
+        <p>We checked 11 training reports covering 14 models. Every report names open-source software. None says how much went into Claude.</p>
+        <a class="read" href="/research/anthropic">Read the investigation <span aria-hidden="true">→</span></a>
+      </div>
+      <a class="cutting" aria-label="See the 11 reports" href="/research/anthropic#reports">
+        <div class="sheet">
+          <div>Claude Opus 5 <small>Section 2.3 / p. 5</small></div>
+          <blockquote>“…includes technical documentation, <mark>open-source software</mark>, predominantly text-based reference sites, document sharing sites, and math sites.”</blockquote>
+          <small>Training Data Summary · July 23, 2026</small>
+        </div>
+      </a>
+    </article>
+    <article>
+      <div class="lead">
+        <time datetime="2026-12-20">December 20, 2026</time>
+        <h2><a href="/research/license-changes">The release says MIT. The latest code says “No Claude.”</a></h2>
+        <p>We found two different licenses for a project in our own directory. Then we tested the license checker we recommended to developers.</p>
+        <a class="read" href="/research/license-changes">See what changed <span aria-hidden="true">→</span></a>
+      </div>
+      <a class="cutting change" href="/research/license-changes" aria-label="Compare the two versions of openings-mcp">
+        <div class="sheet">
+          <div>openings-mcp <small>LICENSE</small></div>
+          <p><small>Published release · v0.17.0</small>MIT License</p>
+          <p><small>Default branch · af2d112</small>MIT + <mark>NO CLAUDE</mark></p>
+        </div>
+      </a>
+    </article>
+    <section>
+      <h2 class="pf-h2">Check a project</h2>
+      <div class="pf-grid pf-grid-wide">
+        <a class="pf-brick p4" href="/licenses/mitnc"><b>Which projects use MITNC? →</b><span>Search repositories and read the files at the exact revisions.</span></a>
+        <a class="pf-brick p2" href="/tools/license-check"><b>Did the license change? →</b><span>Compare two versions of a GitHub project or npm package.</span></a>
+      </div>
+    </section>
+  </div>
+</Platform>
+<style>
+  header { display:flex; justify-content:space-between; align-items:end; flex-wrap:wrap; gap:12px; padding:clamp(32px,4vw,56px) 0 }
+  header p {max-width:47ch; font-size:clamp(1.05rem,1.65vw,1.3rem);color:var(--ink-2);line-height:1.45}
+  article {border-top:1px solid var(--ink); padding:clamp(28px,4vw,54px) 0; display:grid; grid-template-columns:1fr 1fr;gap:6%;align-items:center}
+  .lead {display:grid;gap:17px}
+  time,.sheet small {font: .77rem/1.4 ui-monospace,Menlo,monospace;color:var(--ink-2)}
+  .lead h2 {font: 400 clamp(2rem,3.9vw,3.6rem)/1.07 Georgia,serif;letter-spacing:-.047em;text-wrap:balance}
+  h2 a{text-decoration:none}
+  h2 a:hover,.read:hover {text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.13em}
+  .lead p{max-width:49ch;line-height:1.52;color:var(--ink-2);font-size:clamp(1rem,1.55vw,1.22rem)}
+  .read{font-weight:700;display:flex;align-items:center;gap:12px;text-decoration:none;width:fit-content}
+  .read span{font-size:1.5rem}
+  .cutting {background:#e4ded3;overflow:hidden;display:flex;align-items:end; padding:10% 9% 0;
+    text-decoration:none;min-width:0;align-self:stretch;isolation:isolate;position:relative}
+  .cutting:before{content:"";position:absolute;inset:19% 9% -15% 12%;background:#fcfaf7;transform:rotate(3deg);box-shadow:1px 2px 10px #27192a20}
+  .sheet{width:100%;transform:rotate(-2.5deg);padding:8% 9% 13%;margin-bottom:-3%;background:#fffefc;
+    color:#241e19;box-shadow:0 2px 14px #261b2b36;transition:transform .25s var(--out)}
+  .cutting:hover .sheet{transform:rotate(-1deg) translateY(-2%)}
+  .sheet div{font:bold .96rem Georgia,serif;border-bottom:1px solid #ccc8c1;padding-bottom:12px;display:flex;justify-content:space-between;gap:5px}
+  blockquote,.sheet p{margin:1em 0 .8em;font:clamp(1.1rem,1.85vw,1.55rem)/1.35 Georgia,serif;letter-spacing:-.023em}
+  .keep, mark {white-space:nowrap}
+  mark{background:linear-gradient(transparent 12%,#ffe080 12% 93%,transparent 93%);color:inherit}
+  .change{background:#cfdfd6}
+  .change .sheet{transform:rotate(2deg)}
+  .change:before{transform:rotate(-3deg);inset:20% 13% -12% 8%}
+  .sheet p small{display:block;margin-bottom:5px;letter-spacing:0}
+  section {border-top:1px solid var(--ink);padding:38px 0 78px}
+  section h2{margin-bottom:22px}
+  @media(max-width:810px){article{grid-template-columns:1fr;gap:22px}.cutting{padding:7% 9% 0}.sheet{padding:7% 8% 10%}.sheet small{font-size:.68rem}.lead{gap:13px}.sheet div{font-size:.9rem}}
+</style>

@@ -86,6 +86,13 @@ const jsonLd = {
             <ul class="osr-how">
               {s.how.map((h) => <li set:html={rich(h)} />)}
             </ul>
+            {s.id === 'release-license' && <>
+              <p><a href="/tools/license-check">Compare a GitHub project or npm package</a> · <a href="/research/license-changes">See a real example</a></p>
+              <details><summary>Check an unpacked release locally</summary>
+                <p>From a checkout of the <a href={REPO_URL+'/tree/4bcaab5bce786fee4054577e9701004068ecb055'}>Open Source Ready skill with release checks</a>, run the read-only check below. Omit the release folder to compare against a local Git tag instead.</p>
+                <pre class="pf-code">sh skills/open-source-ready/scripts/check-license.sh /path/to/project /path/to/unpacked-release</pre>
+              </details>
+            </>}
             {s.copy && <pre class="pf-code">{s.copy}</pre>}
           </li>
         ))}

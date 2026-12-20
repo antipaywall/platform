@@ -1,0 +1,49 @@
+source,url
+Decision,https://www.anthropic.com/news/expanding-safeguards-ai-research
+Trust Center,https://trust.anthropic.com/documents
+11 reports,https://www.gpailedger.com/ledger/anthropic/trust-center-bundle/v/20261110T142204Z/
+Archive ZIP,https://www.gpailedger.com/blob/46eed5e6b09c8867b9dee9ff42c421396d3639ba82352f3849ec8b2d69d84985.zip
+Model tables,https://www.anthropic.com/transparency/model-report
+Claude 3,https://www-cdn.anthropic.com/c6a80a657af445f40e31afac050f3bf76d3b1404.pdf#page=1
+SEC filing,https://www.sec.gov/Archives/edgar/data/2130357/000162828026074944/anthropicpbc-424b4.htm#:~:text=We%20incorporate%20open%2Dsource%20software%20in%20our%20models
+HAIA,https://substack.haia.foundation/p/europe-told-ai-companies-to-list
+Anthropic study note,https://alignment.anthropic.com/2026/modular-pretraining/
+Study credits,https://arxiv.org/pdf/2607.08077#page=10
+Table 2,https://arxiv.org/pdf/2607.08077#page=17
+Table 3,https://arxiv.org/pdf/2607.08077#page=18
+Config,https://github.com/agencyenterprise/modular-pretraining/blob/d07d62e9869c6a969a2306e755aba7a742c317fd/results/scaling/realistic/base/800M/seed_1/20260422084509038162/config.json#L16-L74
+Log,https://github.com/agencyenterprise/modular-pretraining/blob/d07d62e9869c6a969a2306e755aba7a742c317fd/results/scaling/realistic/base/800M/seed_1/20260422084509038162/training.log#L169-L190
+Project,https://github.com/agencyenterprise/modular-pretraining/blob/d07d62e9869c6a969a2306e755aba7a742c317fd/README.md
+Data,https://github.com/agencyenterprise/modular-pretraining/blob/d07d62e9869c6a969a2306e755aba7a742c317fd/src/data/prep_code.py#L615-L617
+FineWeb loader,https://github.com/agencyenterprise/modular-pretraining/blob/d07d62e9869c6a969a2306e755aba7a742c317fd/src/data/prep_fineweb.py#L476-L480
+Tokenizer,https://github.com/agencyenterprise/modular-pretraining/blob/d07d62e9869c6a969a2306e755aba7a742c317fd/src/run/util/config.py#L215-L238
+Architecture,https://github.com/agencyenterprise/modular-pretraining/blob/d07d62e9869c6a969a2306e755aba7a742c317fd/src/model/base.py#L1-L49
+Optimizer,https://github.com/agencyenterprise/modular-pretraining/blob/d07d62e9869c6a969a2306e755aba7a742c317fd/src/run/train/base.py#L158
+Scaling,https://github.com/agencyenterprise/modular-pretraining/blob/d07d62e9869c6a969a2306e755aba7a742c317fd/src/run/util/config.py#L483-L494
+Batches,https://github.com/agencyenterprise/modular-pretraining/blob/d07d62e9869c6a969a2306e755aba7a742c317fd/src/run/util/dataloader.py#L261-L277
+The Stack,https://huggingface.co/datasets/bigcode/the-stack-dedup
+FineWeb-Edu,https://huggingface.co/datasets/HuggingFaceFW/fineweb-edu
+GPT-Neo,https://huggingface.co/EleutherAI/gpt-neo-125m
+PyTorch,https://github.com/pytorch/pytorch/blob/main/LICENSE
+JAX,https://github.com/jax-ml/jax/blob/main/LICENSE
+Triton,https://github.com/triton-lang/triton/blob/main/LICENSE
+Transformers,https://github.com/huggingface/transformers/blob/main/LICENSE
+2022 paper,https://arxiv.org/pdf/2205.10487#page=10
+2023 paper,https://transformer-circuits.pub/2023/monosemantic-features/index.html#:~:text=We%20chose%20to%20train%20these%20models%20on%20the%20Pile
+Pythia study,https://arxiv.org/pdf/2510.07192#page=5
+Pythia collaboration,https://www.anthropic.com/research/small-samples-poison
+AWS,https://aws.amazon.com/blogs/containers/under-the-hood-amazon-eks-ultra-scale-clusters/#:~:text=For%20example%2C%20Anthropic%20needed%20this%20for%20their%20job%20scheduler
+Kubernetes,https://kubernetes.io/blog/2025/05/09/kubernetes-v1-33-streaming-list-responses/
+Interview,https://www.youtube.com/watch?v=YFeb3yAxtjE&t=994s
+Transcript,https://rosetta.to/u/ycombinator/anthropic-head-of-pretraining-on-scaling-laws-compute-and-the-future-of-ai
+AWS partnership,https://www.anthropic.com/news/anthropic-amazon-trainium
+Risk update,https://assets.claude.com/5138206ba4bff1f425c849a6198b806a4d962ad5.pdf#page=22
+Campaign coverage,https://www.explainx.ai/blog/dumpclaude-cancel-claude-campaign-anthropic-ai-research-limits-claimed-vs-verified-december-2026
+EU template,https://ec.europa.eu/newsroom/repository/document/2025-30/Explanatory_Notice_and_Template_for_the_Public_Summary_of_Training_Content_for_generalpurpose_AI_models_f6PjGTwoDHpCrDAudq005aQeMg_118480.pdf#page=12
+Pythia batch size,https://huggingface.co/EleutherAI/pythia-6.9b-deduped#training-procedure
+EleutherAI schedule,https://github.com/EleutherAI/pythia#exploring-the-suite
+Checkpoint metadata,https://huggingface.co/api/models/EleutherAI/pythia-6.9b-deduped/revision/step71000
+Scaling records,https://github.com/agencyenterprise/modular-pretraining/tree/d07d62e9869c6a969a2306e755aba7a742c317fd/results/scaling/realistic
+Repository tree,https://api.github.com/repos/agencyenterprise/modular-pretraining/git/trees/d07d62e9869c6a969a2306e755aba7a742c317fd?recursive=1
+Batch units,https://github.com/agencyenterprise/modular-pretraining/blob/d07d62e9869c6a969a2306e755aba7a742c317fd/src/run/util/dataloader.py#L64-L66
+Batch settings,https://github.com/agencyenterprise/modular-pretraining/blob/d07d62e9869c6a969a2306e755aba7a742c317fd/results/scaling/realistic/base/800M/seed_1/20260422084509038162/training.log#L1-L6

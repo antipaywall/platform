@@ -35,7 +35,7 @@
 }
 .bar-links {
   display: flex;
-  gap: clamp(14px, 2.2vw, 30px);
+  gap: clamp(12px, 1.55vw, 25px);
   font-weight: 700;
 }
 .bar-links a {
@@ -236,7 +236,7 @@
 .menu-who form {
   padding: 0 8px;
 }
-@media (max-width: 760px) {
+@media (max-width: 1020px) {
   .bar-links,
   .me {
     display: none;
@@ -2385,7 +2385,12 @@ span.brick {
 /* The way in, in the header: the GitHub mark and "Sign in with GitHub" (just "Sign in" on a phone). */
 .top-join { gap: 9px; }
 .top-join-short { display: none; }
-@media (max-width: 1100px) {
+@media (max-width: 1180px) {
   .top-join-long { display: none; }
   .top-join-short { display: inline; }
+}
+@media (max-width: 375px) {
+  .bar-top { gap: 8px; }
+  .bar-top .brand { font-size: 1.46rem; }
+  .bar-top .top-join { font-size: .92rem; padding-inline: .7em; }
 }

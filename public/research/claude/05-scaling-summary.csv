@@ -1,0 +1,8 @@
+size,records,config_with_neo_tokenizer,torch_compile_log,with_training_loss,min_code_pct_of_loader,max_code_pct_of_loader,baseline_records
+50M,12,12,12,12,15.09204,15.09204,3
+100M,12,12,12,12,15.09873,15.09873,3
+200M,12,12,12,12,15.09889,15.09889,3
+400M,12,12,12,12,15.09745,15.09745,3
+800M,40,40,40,33,15.09869,15.09888,3
+2B,4,4,4,4,15.09897,15.09897,1
+5B,8,8,8,8,15.099,15.099,2

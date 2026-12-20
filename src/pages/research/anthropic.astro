@@ -1,0 +1,137 @@
+---
+import Investigation from '../../layouts/Investigation.astro';
+import '../../research/anthropic.css';
+---
+<Investigation
+  title="Anthropic used open-source code to train Claude"
+  description="All 11 training reports we examined list open-source software. None tells us how much went into Claude. Read the documents and check the calculations."
+  image="/research/anthropic.png"
+>
+<a class="skip" href="#content">Skip to the article</a>
+<svg aria-hidden="true" width="0" height="0" style="position:absolute"><defs>
+<symbol id="diagonal" viewBox="0 0 24 24"><path d="m5 19 14-14M6 5h13v13"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19"/></symbol>
+<symbol id="copyIcon" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 5V3H3v13h2"/></symbol>
+<symbol id="chev" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+</defs></svg>
+<main id="content" tabindex="-1">
+<article id="article">
+<header>
+  <div class="dateline"><a href="/research">← Research</a><time datetime="2026-12-20">December 20, 2026</time></div>
+  <h1>Anthropic used <span class="keep">open-source</span> code to train Claude</h1>
+  <p class="dek">All 11 training reports we reviewed list open-source software. None says how much went into Claude. Now Anthropic plans to limit how Claude helps developers train their own AI.</p>
+</header>
+<figure class="excerpts" id="reports" aria-label="Source excerpts from eleven training reports">
+  <div class="stage">
+    <div class="leaf">
+      <div class="doc-heading">Training Data Summary <span id="location">Section 2.3 / p. 5</span></div>
+      <blockquote>“…includes technical documentation, <mark>open-source software</mark>, predominantly text-based reference sites, document sharing sites, and math sites.”</blockquote>
+    </div>
+  </div>
+  <figcaption>
+    <div class="credit">
+      <strong id="paperTitle">Claude Opus 5</strong>
+      <time id="paperDate" datetime="2026-07-23">July 23, 2026</time>
+    </div>
+    <p>All 11 reports use this wording. We transcribed the excerpt and added the highlight.</p>
+    <a id="showReport" class="js" href="#report/6">Check the source</a>
+    <div class="pager js">
+      <button type="button" id="prevReport" aria-label="Previous report">←</button>
+      <span id="position" role="status">1 / 11</span>
+      <button type="button" id="nextReport" aria-label="Next report">→</button>
+    </div>
+  </figcaption>
+</figure>
+<p>On December 18, Anthropic <a href="https://www.anthropic.com/news/expanding-safeguards-ai-research" target="_blank" rel="noopener noreferrer">announced</a> that the next public version of Claude Opus would block requests for help with five parts of pretraining, the stage when a language model first learns from large amounts of text.</p>
+<p>The limits will apply even to developers training tiny models. Anthropic’s internal research models are exempt.</p>
+<p>How much has Anthropic itself gained from the work other developers shared?</p>
+<p>One clue sits on page five of the training report for Claude Opus 5. In a list of material collected from the web, between technical documentation and reference sites, Anthropic names “open-source software.”</p>
+<p>Those words appear in the same paragraph in each of the <a href="https://www.gpailedger.com/ledger/anthropic/trust-center-bundle/v/20261110T142204Z/" target="_blank" rel="noopener noreferrer">11 reports we examined</a>, covering 14 Claude models. We compared them with Anthropic’s development records and checked 100 experiment logs from a research collaboration.</p>
+<p>We could trace specific tools to five of those 14 models. In a separate study, we could even count how many training steps a public release let researchers skip. How much code Claude learned from remains unknown.</p>
+<h2>Two ways to use open source</h2>
+<p>Imagine you publish a few lines of code on GitHub. A company could feed that code to a model as an example. Its engineers could also run your code to train the model. Anthropic describes these two uses in different documents.</p>
+<p>Each training report lists more than ten trillion tokens of text. A token is a small piece of text. Those totals include many kinds of material, and models can share data. Adding the totals together could count the same text many times.</p>
+<p>The reports name the public web archive Common Crawl and mention GitHub and Hugging Face. They don’t identify the individual repositories behind the code.</p>
+<p>For the tools, we turned to <a href="https://www.anthropic.com/transparency/model-report" target="_blank" rel="noopener noreferrer">Anthropic’s model tables</a>. Twelve of the 19 tables name PyTorch, JAX and Triton, three open-source tools for building and running machine learning models. The other seven leave out the section on software and hardware. In a separate <a href="https://www-cdn.anthropic.com/c6a80a657af445f40e31afac050f3bf76d3b1404.pdf#page=1" target="_blank" rel="noopener noreferrer">report about Claude 3</a>, Anthropic describes using all three for training.</p>
+<p>We matched the model names in the training reports to the names in those tables. <strong>Five models have evidence of both uses.</strong> Seven more have tables that leave out the tools. Two have no matching table.</p>
+<figure class="evidence js" id="models">
+  <figcaption>Which Claude models appear in both records?</figcaption>
+  <p class="hint">Select a model to see the report and the tools Anthropic named.</p>
+  <div id="matches"></div>
+  <details id="model-search"><summary>Search all 14 models</summary><div id="models-index"></div></details>
+  <div class="note"><a href="#claim/tables">All 19 development tables</a> <a href="#claim/both">How we matched names</a></div>
+</figure>
+<p>Those gaps matter. If a later report leaves out the name of a tool, we have no way to tell from that omission whether the engineers stopped using it.</p>
+<h2>Picking up at step 71,000</h2>
+<p>To see what a public release can be worth, consider a <a href="https://www.anthropic.com/research/small-samples-poison" target="_blank" rel="noopener noreferrer">study Anthropic conducted</a> with the UK AI Security Institute and the Alan Turing Institute.</p>
+<p>The researchers wanted to study what happens partway through training. A finished model alone wouldn’t let them do that. They needed an earlier version.</p>
+<p>EleutherAI, a research group, had saved copies of its Pythia model as it trained and made them public. The team picked up a 6.9-billion-parameter model at <a href="https://arxiv.org/pdf/2510.07192#page=5" target="_blank" rel="noopener noreferrer">step 71,000</a>, almost halfway through the original run.</p>
+<figure class="evidence" id="checkpoint">
+  <figcaption>Where the Pythia experiment began</figcaption>
+  <div class="timeline" role="img" aria-label="The researchers started at step 71,000 of 143,000, after 49.65 percent of the scheduled steps.">
+    <span>Saved at step <b>71,000</b></span>
+    <div class="track"></div>
+    <div class="ends"><span>Step 0</span><span>143,000 steps</span></div>
+  </div>
+  <details>
+    <summary>How 71,000 steps add up to 149 billion tokens</summary>
+    <p>EleutherAI’s <a href="https://huggingface.co/EleutherAI/pythia-6.9b-deduped#training-procedure" target="_blank" rel="noopener noreferrer">model description</a> gives the number of tokens at each step.</p>
+    <code>71,000 × 2,097,152 = 148,897,792,000 tokens</code>
+    <p class="js"><a href="#claim/pythia">See the original checkpoint and training schedule</a></p>
+  </details>
+</figure>
+<p>By then, Pythia had processed nearly <strong>149 billion tokens</strong>. The researchers could start their experiment there without repeating those steps. That figure measures training already performed on Pythia. It tells us nothing about Claude’s training mix or the dollar value of the work saved.</p>
+<h2>What a training log can tell us</h2>
+<p>In July, researchers at AE Studio and Anthropic <a href="https://alignment.anthropic.com/2026/modular-pretraining/" target="_blank" rel="noopener noreferrer">described an experiment</a> in controlling which knowledge a model could use. AE Studio led the work. Anthropic <a href="https://arxiv.org/pdf/2607.08077#page=10" target="_blank" rel="noopener noreferrer">helped provide computing resources</a>.</p>
+<p>The team published its settings and training logs. In <a href="https://github.com/agencyenterprise/modular-pretraining/blob/d07d62e9869c6a969a2306e755aba7a742c317fd/results/scaling/realistic/base/800M/seed_1/20260422084509038162/training.log#L169-L178" target="_blank" rel="noopener noreferrer">ten lines of one log</a>, you can see how the team prepared the training material for a model with about 800 million parameters.</p>
+<p>Each batch contains a group of training examples. The log lists 24,612 batches of general code and another 410 of Lisp, a programming language. Together they made up 25,022 of 165,723 batches.</p>
+<figure class="evidence js" id="mix">
+  <figcaption>What went into the AE Studio experiment?</figcaption>
+  <p class="hint">Batches prepared for a research model with 800 million parameters. Select a source to see its share.</p>
+  <div id="composition"></div>
+  <div class="note"><a href="#record/16">Read the log counts</a><a href="#claim/mix">Compare with the paper</a></div>
+</figure>
+<p><strong>Code accounted for 15.1% of the batches prepared for this experiment. Claude’s share is unknown.</strong> The authors said at publication that the method had yet to be used in Anthropic’s production models.</p>
+<p>The code came from BigCode’s <a href="https://huggingface.co/datasets/bigcode/the-stack-dedup" target="_blank" rel="noopener noreferrer">The Stack</a>, a collection built to include repositories with permissive licenses. We didn’t check the license of every file. The <a href="https://arxiv.org/pdf/2607.08077#page=17" target="_blank" rel="noopener noreferrer">paper’s rounded figures</a> add up to about 2.44 billion code tokens. Most of the remaining material was educational web text. A publicly readable web page can have very different terms of use from open-source software.</p>
+<p>We paired each settings file with its log in the <a href="https://github.com/agencyenterprise/modular-pretraining/tree/d07d62e9869c6a969a2306e755aba7a742c317fd/results/scaling/realistic" target="_blank" rel="noopener noreferrer">public scaling folder</a>. All 100 pairs named the same tool from EleutherAI for splitting text into tokens. All 100 logs recorded a call to PyTorch’s compiler. Some files describe follow-up work, so the count of records can’t tell us how many independent models finished training.</p>
+<details class="inline-index js" id="research">
+  <summary>Examine all 100 research logs</summary>
+  <p>Of the 100 logs, 93 report training loss, a measure of prediction error. All 18 logs for the comparison models, called baselines, reached the planned final step. <a href="#claim/progress">How we counted</a></p>
+  <div id="research-index"></div>
+</details>
+<h2>Where the new limits fall</h2>
+<p>Compare the work in that study with the subjects in <a href="https://www.anthropic.com/news/expanding-safeguards-ai-research" target="_blank" rel="noopener noreferrer">Anthropic’s December announcement</a>. In every one of the five areas the next public Opus will restrict, the researchers used something other people had shared.</p>
+<p>Take the part of a model that breaks text into tokens. The team <a href="https://github.com/agencyenterprise/modular-pretraining/blob/d07d62e9869c6a969a2306e755aba7a742c317fd/src/run/util/config.py#L215-L238" target="_blank" rel="noopener noreferrer">used a tokenizer</a> released by EleutherAI. To adjust the model as it learned, the team used <a href="https://github.com/agencyenterprise/modular-pretraining/blob/d07d62e9869c6a969a2306e755aba7a742c317fd/src/run/train/base.py#L158" target="_blank" rel="noopener noreferrer">an algorithm built into PyTorch</a>.</p>
+<figure class="evidence js" id="policy">
+  <figcaption>Five areas covered by the announcement</figcaption>
+  <p class="hint">Open a row to see how the research team used shared work.</p>
+  <div id="comparison"></div>
+</figure>
+<p>The list includes software, datasets and published ideas. They carry different rights. Matching the subjects tells us where the research overlaps with the announcement. We haven’t tested which requests a future version of Claude will refuse.</p>
+<p>Anthropic argues that a small experiment can reveal a way to train much stronger models with fewer chips. Once someone publishes the discovery, other labs can use it within hours. The company says it can better control how such findings spread when the work happens internally.</p>
+<p>Developers can still train their own models. When the new limits apply, Anthropic says its apps will pass the work to an earlier Claude model. Developers using the API can opt into that fallback.</p>
+<h2>The number still missing</h2>
+<p>For one small research model, a reader can count the batches of code down to the last 410 written in Lisp. For Claude, the public record gets us as far as the phrase on page five.</p>
+<p>Anthropic could add one line to each training report. After filtering the data and accounting for examples shown more than once, what share of the text the model read came from code with a known open-source license? The company could list code with unknown licensing separately.</p>
+<p>That percentage still wouldn’t tell you whether Claude learned from your repository. Measuring how much better the code made Claude would take comparable training runs with and without it. But developers would finally know how much of the material Claude read came from work they shared.</p>
+<p>Read next · <a href="/research/license-changes">What happened when a project in our directory switched to “No Claude”</a></p>
+<aside class="notes" aria-labelledby="methods">
+  <h2 id="methods">How we checked the evidence</h2>
+  <p>We examined all 11 model-specific summaries in the <a href="https://www.gpailedger.com/ledger/anthropic/trust-center-bundle/v/20261110T142204Z/">November 10 archive</a> of Anthropic’s training disclosures. Three reports cover two models each. We compared the 14 names with Anthropic’s model tables as they appeared on December 20, 2026.</p>
+  <p>For the AE Studio study we checked 100 pairs of files against their published identifiers. We didn’t rerun training. We used AI to help with the analysis, writing and code.</p>
+  <p>Earlier reporting covered <a href="https://substack.haia.foundation/p/europe-told-ai-companies-to-list">gaps in Anthropic’s website disclosures</a> and <a href="https://www.explainx.ai/blog/dumpclaude-cancel-claude-campaign-anthropic-ai-research-limits-claimed-vs-verified-december-2026">its use of open-source tools</a>.</p>
+  <p><a class="download" download="claude-training-evidence.zip" href="/research/claude-training-evidence.zip">Download the evidence and verification scripts (ZIP)</a></p>
+  <details id="audit" class="js"><summary>Reproduce the calculations</summary><div id="instructions"></div></details>
+  <details id="sources" class="js"><summary>Search all 48 sources</summary><div id="sources-index"></div></details>
+  <noscript>The article and download work offline. To search individual records or flip through the reports, open this file in a browser with JavaScript enabled.</noscript>
+</aside>
+</article>
+</main>
+<dialog id="detail" aria-labelledby="dialog-title">
+<div class="cap"><span class="kicker" id="kind"></span><button id="dismiss" aria-label="Close details"><svg class="icon"><use href="#close"/></svg></button></div>
+<div id="details"></div>
+<div class="bottom"><button class="btn" id="copy"><svg class="icon"><use href="#copyIcon"/></svg><span>Copy link</span></button><span id="feedback" aria-live="polite"></span></div>
+</dialog>
+<script src="../../research/anthropic.js"></script>
+</Investigation>
