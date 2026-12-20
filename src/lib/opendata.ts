@@ -20,7 +20,7 @@ export function publicGap(row: { slug: string; title: string; pitch: string; mis
 /** Pages whose content comes from the daily GitHub sync, so they change when it runs. */
 export const fromSync = (path: string) => /^\/(free-alternatives\/.|projects\/|topics\/.)/.test(path);
 
-const STATIC = ['/about', '/wall', '/help-build', '/first-contribution', '/open-source-ready', '/explore', '/', '/free-alternatives', '/topics', '/hackathon', '/hackathon/about', '/hackathon/join', '/hackathon/join/build', '/hackathon/join/panel', '/hackathon/join/organize', '/ideas', '/hackathon/pool', '/hackathon/fund', '/hackathon/sponsor', '/builders', '/hackathon/rules', '/hackathon/faq', '/privacy', '/terms'];
+const STATIC = ['/research', '/research/anthropic', '/research/license-changes', '/licenses/mitnc', '/tools/license-check', '/about', '/wall', '/help-build', '/first-contribution', '/open-source-ready', '/explore', '/', '/free-alternatives', '/topics', '/hackathon', '/hackathon/about', '/hackathon/join', '/hackathon/join/build', '/hackathon/join/panel', '/hackathon/join/organize', '/ideas', '/hackathon/pool', '/hackathon/fund', '/hackathon/sponsor', '/builders', '/hackathon/rules', '/hackathon/faq', '/privacy', '/terms'];
 
 export function sitemapPaths(d: { products: string[]; categories?: string[]; topics: { slug: string; tracked: boolean }[]; projects: { full_name: string; indexable: boolean }[]; gaps: string[] }): string[] {
   return [

@@ -1,0 +1,21 @@
+---
+const sections = [
+  ['/research', 'Investigations'],
+  ['/licenses/mitnc', 'MITNC directory'],
+  ['/tools/license-check', 'License checker'],
+];
+const here = Astro.url.pathname;
+---
+<nav class="wrap section-nav research-nav" aria-label="Research and tools">
+  {sections.map(([url, label]) => (
+    <a href={url} aria-current={here === url ? 'page' : here.startsWith(url + '/') ? 'location' : undefined}>{label}</a>
+  ))}
+</nav>
+
+<style>
+  .research-nav { width: 100%; }
+  a[aria-current="location"] { color: var(--ink); }
+  @media (max-width: 440px) {
+    .research-nav { column-gap: 12px; font-size: clamp(0.75rem, 3.55vw, 0.9375rem); }
+  }
+</style>

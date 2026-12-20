@@ -1,0 +1,15 @@
+---
+import { coverPath, investigations, type InvestigationId } from '../data/investigations';
+interface Props { slug: InvestigationId; sizes: string; priority?: boolean; }
+const { slug, sizes, priority = false } = Astro.props;
+const base = coverPath(slug);
+---
+<picture>
+  <source type="image/webp" srcset={`${base}-760.webp 760w, ${base}.webp 1500w`} sizes={sizes} />
+  <img src={base+'.jpg'} width="1200" height="630" alt={investigations[slug].alt}
+    loading={priority ? 'eager' : 'lazy'} decoding="async" fetchpriority={priority ? 'high' : 'auto'} />
+</picture>
+<style>
+  picture, img { display: block; width: 100%; }
+  img { height: auto; aspect-ratio: 1200 / 630; object-fit: cover; }
+</style>

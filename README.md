@@ -9,6 +9,9 @@ what the site does today and what it does not do yet.
 
 ## What the site does today
 
+- **Research.** [Investigations, license comparisons and catalog refreshes](docs/research.md)
+  explains how to check the evidence at `/research` and reproduce the published figures.
+
 - **Join.** `/join` offers five ways in: follow along, build, sit on the review panel,
   help organize, sponsor (`src/lib/ways.ts`).
 - **Build.** `/join/build`: sign in with GitHub. Two automatic checks decide whether

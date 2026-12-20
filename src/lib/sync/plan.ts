@@ -36,13 +36,16 @@ export function dedupeLinks(rows: LinkRow[]): LinkRow[] {
 }
 
 /**
- * The order products are searched in: ones with no links first (new to the catalog), then a
- * rotation that starts somewhere different each day, so a run that stops for time doesn't always
- * leave out the same products.
+ * Start with an unlinked product and alternate queues. Rotate both each day so a large
+ * backlog of unmatched products cannot lock out the linked ones or the end of the list.
  */
 export function searchOrder<T extends { slug: string }>(products: T[], unlinked: Set<string>, day: number): T[] {
   const fresh = products.filter((p) => unlinked.has(p.slug));
   const rest = products.filter((p) => !unlinked.has(p.slug));
-  const start = rest.length ? (day * 97) % rest.length : 0;
-  return [...fresh, ...rest.slice(start), ...rest.slice(0, start)];
+  const order: T[] = [];
+  for (let i = 0; i < Math.max(fresh.length, rest.length); i++) {
+    if (i < fresh.length) order.push(fresh[(day * 97 + i) % fresh.length]);
+    if (i < rest.length) order.push(rest[(day * 97 + i) % rest.length]);
+  }
+  return order;
 }

@@ -1,0 +1,198 @@
+---
+import Platform from '../../layouts/Platform.astro';
+const input = (Astro.url.searchParams.get('q') || '').trim().slice(0, 300);
+---
+<Platform title="License checker" description="Check whether a project’s license changed. Compare the actual license files from a GitHub release and its latest code, or two published npm versions." noindex={Boolean(input)}>
+  <section class="wrap pf-hero">
+    <div class="pf-hero-main">
+      <h1 class="pf-title">License checker</h1>
+      <p class="lede">Compare a GitHub release with the latest code, or compare two npm versions.</p>
+      <form id="lookup" class="field">
+        <label for="target">Public GitHub repository or npm package</label>
+        <div class="pf-search">
+          <input id="target" type="text" maxlength="300" value={input} required spellcheck="false" autocomplete="off" autocapitalize="none" placeholder="owner/repo or package@version" aria-describedby="hint" />
+          <button class="key" type="submit">Check license →</button>
+        </div>
+        <p id="hint" class="help">Never paste private links or tokens. We cache results for 15 minutes.</p>
+      </form>
+      <noscript>Enable JavaScript to run a lookup. The <a href="/research/license-changes">published comparison</a> works without it.</noscript>
+      <p id="state" role="status"></p>
+    </div>
+    <aside class="pf-hero-side examples">
+      <h2 class="pf-h3">Examples</h2>
+      <a class="example-link" href="?q=amikai%2Fopenings-mcp">
+        <b>GitHub release vs. main →</b>
+        <span>amikai/openings-mcp</span>
+      </a>
+      <a class="example-link" href="?q=%40gracefullight%2Fjson-adapter%403.9.0">
+        <b>Two npm versions →</b>
+        <span>@gracefullight/json-adapter@3.9.0</span>
+      </a>
+    </aside>
+  </section>
+  <section id="comparison" aria-labelledby="assessment" tabindex="-1" hidden>
+    <div class="wrap pf-section">
+      <div class="pf-head-row">
+        <div><p class="pf-sub" id="subject"></p><h2 class="pf-h2" id="assessment"></h2></div>
+        <button class="key key-sm key-milk" id="copy" type="button">Copy link</button>
+      </div>
+      <div id="files" class="pf-grid pf-grid-wide"></div>
+      <p class="pf-note" id="checked"></p>
+      <ul id="notes"></ul>
+    </div>
+  </section>
+  <section class="pf-band">
+    <div class="wrap pf-section">
+      <h2 class="pf-h2">Reading the results</h2>
+      <div class="pf-writeup">
+        <p class="lede">A file change could be a new date or a new restriction. Read the original files before relying on a label.</p>
+        <details>
+          <summary>Versions, files and limits</summary>
+          <p>We compare the licenses GitHub detects on the latest published release and the default branch. For npm, we read the root license from the selected version and the previous stable version in numerical order. We default to the latest tag. No package code runs.</p>
+          <p>We match full text against templates including MIT, MITNC and Apache 2.0. Missing or unfamiliar files need review. Subprojects and dependencies may have separate terms. These results are for research only.</p>
+        </details>
+        <div class="pf-chips">
+          <a class="key key-sm" href="/research/license-changes">MITNC and npm license checks</a>
+          <a class="key key-sm key-milk" href="/open-source-ready#deps">Check your dependencies</a>
+        </div>
+      </div>
+    </div>
+  </section>
+  <template id="version">
+    <section class="file pf-panel">
+      <h3 class="pf-h3"></h3>
+      <p class="ref pf-note"></p>
+      <div class="file-label">
+        <strong></strong>
+        <p class="declared"></p>
+      </div>
+      <a class="original" rel="noopener noreferrer"></a>
+      <details>
+        <summary>File excerpt and fingerprint</summary>
+        <pre class="pf-code"></pre>
+        <p>SHA-256</p>
+        <code></code>
+      </details>
+    </section>
+  </template>
+<script>
+  import type { LicenseComparison } from '../../lib/licenseCheck';
+  import { licenseTarget } from '../../lib/licenseTarget';
+  const $ = (id: string) => document.getElementById(id)!;
+  const input = $('target') as HTMLInputElement;
+  const button = $('lookup').querySelector('button')!;
+  const status = $('state');
+  let request: AbortController | undefined;
+  const date = (when: string) => new Date(when).toLocaleDateString('en-US',{ timeZone:'UTC', month:'short', day:'numeric', year:'numeric' });
+  function show(data: LicenseComparison) {
+    const git = data.kind === 'github';
+    $('subject').textContent = data.name;
+    const known = data.before && data.before.label !== 'Review needed' && data.after.label !== 'Review needed';
+    $('assessment').textContent = data.changed === null ? 'Comparison incomplete'
+      : data.changed && known && data.before?.label !== data.after.label ? data.before!.label + ' → ' + data.after.label
+      : data.changed ? 'The license file changed' : 'The license files match';
+    const files = $('files');
+    files.replaceChildren();
+    for (const version of [data.before, data.after]) {
+      if (!version) continue;
+      const el = (($('version') as HTMLTemplateElement).content.firstElementChild!).cloneNode(true) as HTMLElement;
+      const before = version === data.before;
+      el.querySelector('h3')!.textContent = git ? (before ? 'Published release' : 'Default branch') : (before ? 'Previous version' : 'Selected version');
+      el.querySelector('.ref')!.textContent = [version.reference, version.revision?.slice(0,8), version.date && date(version.date)].filter(Boolean).join(' · ');
+      el.querySelector('strong')!.textContent = version.label;
+      el.querySelector('.declared')!.textContent = (git ? 'GitHub label' : 'package.json')+' · '+(version.declared || 'No label');
+      const link = el.querySelector('a')!;
+      link.href = version.url;
+      link.textContent = git ? (version.path ? 'Read '+version.path+' ↗' : 'Inspect revision ↗') : 'Download npm archive (.tgz)';
+      if (version.sha256) {
+        el.querySelector('pre')!.textContent = version.excerpt || '';
+        el.querySelector('code')!.textContent = version.sha256;
+      } else el.querySelector('details')!.remove();
+      files.append(el);
+    }
+    $('checked').textContent = 'Checked '+date(data.checkedAt)+' at '+data.checkedAt.slice(11,16)+' UTC';
+    $('notes').replaceChildren(...data.notes.map(text => {
+      const li = document.createElement('li');
+      li.textContent = text;
+      return li;
+    }));
+    $('copy').textContent = 'Copy link';
+    $('comparison').hidden = false;
+    if ($('assessment').getBoundingClientRect().top > window.innerHeight / 2) {
+      $('comparison').scrollIntoView({block:'start'});
+      $('comparison').focus({preventScroll:true});
+    }
+  }
+  async function lookup(value: string) {
+    request?.abort();
+    const controller = new AbortController();
+    request = controller;
+    $('comparison').hidden = true;
+    button.disabled = true;
+    status.textContent = 'Reading the public license files…';
+    try {
+      const target = licenseTarget(value);
+      const q = target.kind === 'npm' && target.version ? target.name+'@'+target.version : target.name;
+      const search = '?q='+encodeURIComponent(q);
+      history.replaceState(null, '', location.pathname+search);
+      const response = await fetch('/api/license-check'+search, {
+        headers: { accept:'application/json' }, signal:controller.signal, credentials:'same-origin', referrerPolicy:'no-referrer'
+      });
+      const result = await response.json();
+      if (controller.signal.aborted) return;
+      if (!response.ok) {
+        status.textContent = result.error || 'No result. Please try later.';
+        return;
+      }
+      status.textContent = '';
+      show(result);
+    } catch (error) {
+      if (!controller.signal.aborted) status.textContent = error instanceof Error && 'status' in error ? error.message : 'The checker couldn’t reach the source. Please try again.';
+    } finally {
+      if (!controller.signal.aborted) button.disabled = false;
+    }
+  }
+  $('lookup').addEventListener('submit', e => { e.preventDefault(); lookup(input.value); });
+  $('copy').addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(location.href);
+      $('copy').textContent = 'Link copied';
+    } catch { status.textContent = 'Copy the address from your browser to share this comparison.'; }
+  });
+  if (input.value) lookup(input.value);
+</script>
+</Platform>
+<style>
+  form.field { gap: 12px; min-width: 0; }
+  .pf-search input { font-size: 1rem; }
+  .examples { display: grid; gap: 12px; overflow-wrap: anywhere; }
+  .example-link { display: grid; border-top: 1px solid var(--line); padding-block: 14px 6px; text-decoration: none; }
+  .example-link:hover b { text-decoration: underline; text-underline-offset: .16em; }
+  .file-label { padding: 16px 0; border-block: 1px solid var(--line); }
+  .file { border-radius: 10px; }
+  .examples span { color: var(--ink-2); font-size: 0.9375rem; }
+  button:disabled { cursor: wait; opacity: 0.7; }
+  #state:empty, #notes:empty { display: none; }
+  #state { background: var(--milk-2); border-radius: var(--r); padding: 16px; }
+  #comparison { overflow-wrap: anywhere; }
+  #comparison .pf-section { padding-top: 0; }
+  #comparison:focus { outline: none; }
+  #subject { margin-bottom: 8px; }
+  #files { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; }
+  .file > * { min-width: 0; }
+  .file .ref { margin-top: -10px; }
+  .file strong { font: 800 clamp(1.85rem, 3.4vw, 2.5rem)/1 var(--display); letter-spacing: -0.03em; }
+  .file .declared { font-size: 0.9375rem; }
+  .file a { font-weight: 700; justify-self: start; text-underline-offset: 0.18em; }
+  .file details { border-top: 1px solid var(--line); padding-top: 12px; font-size: 1rem; }
+  .file pre { max-height: 280px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .file code { font-size: 0.875rem; }
+  summary { cursor: pointer; font-weight: 700; }
+  .pf-writeup details p { margin-top: 12px; }
+  #notes { margin: 0; padding-left: 22px; }
+  @media (max-width: 600px) {
+    .pf-hero { gap: 28px; }
+    .pf-search input, .pf-search .key { flex-basis: 100%; }
+    .pf-search input { padding-inline: 14px; }
+  }
+</style>

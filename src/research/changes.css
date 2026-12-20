@@ -1,0 +1,18 @@
+.investigation .release-scan { overflow-wrap: anywhere; }
+.release-scan .scan-row { padding-block: 12px; border-bottom: 1px solid var(--line); display: flex; gap: 6px 16px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.release-scan .scan-row small { font-size: .97rem; }
+.release-scan .scan-row b { font-size: clamp(1.55rem, 2.15vw, 2.1rem); }
+.release-scan a:not(.scan-row) { font-weight: 700; text-underline-offset: .16em; }
+.investigation table { width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
+.investigation th { color: var(--ink-2); font-size: .9em; }
+.investigation :is(th, td) { padding: 10px 8px; }
+.investigation td { border-top: 1px solid var(--line); }
+.investigation .package-table { overflow-x: auto; }
+.package-table table { font-size: .93rem; }
+.package-table td:first-child { min-width: 15ch; }
+.package-table td:not(:first-child) { white-space: nowrap; }
+.test-results { font-weight: 700; }
+@media(max-width: 520px) {
+  .investigation .test-results { padding: 12px 6px; font-size: clamp(.76rem, 3.45vw, 1rem); }
+  .test-results :is(th,td) { padding: 8px 4px; }
+}

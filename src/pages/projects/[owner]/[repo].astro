@@ -34,11 +34,12 @@ const { project: p, products, gaps, similar, issues } = page;
 const here = `/projects/${p.fullName}`;
 const now = new Date();
 const license = plainLicense(p.licenseSpdx, p.licenseName);
+const reviewedChange = p.fullName.toLowerCase() === 'amikai/openings-mcp';
 const chart = p.starPoints.length >= 2 ? starChartSvg(p.starPoints, { paint: 'tomato', width: 960, title: p.fullName }) : '';
 const chartUrl = (paint: Paint) => `${site.origin}/chart/${p.fullName}.svg?paint=${paint}`;
 const snippet = (paint: Paint) => `[![Star history on Antipaywall](${chartUrl(paint)})](${site.origin}${here})`;
 const replaces = products.map((x) => x.name);
-const description = (p.description ? `${p.description} ` : '') + (replaces.length ? `A free, open-source alternative to ${replaces.slice(0, 3).join(', ')}.` : 'A free, open-source project on GitHub.');
+const description = reviewedChange ? 'Compare the license at the last published release with the current GitHub files.' : (p.description ? `${p.description} ` : '') + (replaces.length ? `A free, open-source alternative to ${replaces.slice(0, 3).join(', ')}.` : 'A free, open-source project on GitHub.');
 // Each fact: the big value, what it is, and an optional detail line.
 const facts: [string, string, string?][] = [
   [shortCount(p.stars), 'Stars on GitHub'],
@@ -63,7 +64,7 @@ const jsonLd = [
     codeRepository: p.url,
     ...(p.description ? { description: trimAtWord(p.description, 300) } : {}),
     ...(p.homepage ? { sameAs: p.homepage } : {}),
-    ...(p.licenseSpdx ? { license: `https://spdx.org/licenses/${p.licenseSpdx}.html` } : {}),
+    ...(!reviewedChange && p.licenseSpdx ? { license: `https://spdx.org/licenses/${p.licenseSpdx}.html` } : {}),
     ...(p.createdOnGithub ? { dateCreated: p.createdOnGithub.slice(0, 10) } : {}),
     ...(p.pushedAt ? { dateModified: p.pushedAt.slice(0, 10) } : {}),
     ...(p.topics.length ? { keywords: p.topics.slice(0, 10).join(', ') } : {}),
@@ -74,7 +75,7 @@ const jsonLd = [
 ];
 ---
 
-<Platform title={`${p.name}: ${replaces.length ? `free alternative to ${replaces[0]}` : 'open-source project'}`} description={trimAtWord(description, 160)} noindex={!p.indexable} jsonLd={jsonLd} image={`/og/project/${p.fullName}.png`} imageAlt={`${p.name} on Antipaywall`}>
+<Platform title={`${p.name}: ${replaces.length ? `free alternative to ${replaces[0]}` : reviewedChange ? 'license comparison' : 'open-source project'}`} description={trimAtWord(description, 160)} noindex={!p.indexable} jsonLd={jsonLd} image={`/og/project/${p.fullName}.png`} imageAlt={`${p.name} on Antipaywall`}>
   <section class="wrap pf-hero">
     <div class="pf-hero-main">
       <nav aria-label="Breadcrumb" class="pf-crumbs">
@@ -87,7 +88,7 @@ const jsonLd = [
         <h1 class="pf-title">{p.name}</h1>
       </div>
       {cleanDescription(p.description) && <p class="lede">{cleanDescription(p.description)}</p>}
-      <p class="pj-summary">{summary}</p>
+      {reviewedChange ? <p class="pj-summary">On December 20, 2026, the license in the main branch changed from MIT to MITNC. The v0.17.0 release still contains the MIT file. <a href="/research/license-changes">Compare the evidence</a>.</p> : <p class="pj-summary">{summary}</p>}
       <div class="pf-chips">
         <a class="key key-sm" href={p.url} rel="noopener">Open on GitHub</a>
         {p.homepage && <a class="key key-milk key-sm" href={p.homepage} rel="noopener nofollow">Website</a>}
@@ -106,7 +107,11 @@ const jsonLd = [
       <h2 class="pf-h3">{page.users > 0 ? `${page.users} ${page.users === 1 ? 'person uses' : 'people use'} this` : 'Do you use this?'}</h2>
       <p class="muted small">{page.users > 0 ? 'Say so too: it tells others it works, and tells builders where to help.' : 'Be the first to say so. It tells others it works, and tells builders where to help.'}</p>
       <SignalButton subjectKind="project" subjectId={p.id} kind="use" on={page.mineUse} count={page.users} label="I use this" onLabel="You use this" variant="toggle" next={here} />
-      <p class="small"><b>{license.label}.</b> {license.words}</p>
+      <div class="small">
+        {reviewedChange ? <p><b>Check your version.</b> We found different terms in the release and the default branch.</p> : <p><b>{license.label}.</b> {license.words}</p>}
+        {p.syncedAt && <p class="muted">Catalog checked <time datetime={p.syncedAt}>{new Date(p.syncedAt).toLocaleDateString('en-US', {month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})}</time>. Terms can vary by version.</p>}
+        <a href={`/tools/license-check?q=${encodeURIComponent(p.fullName)}`}>Compare release and current license →</a>
+      </div>
       <p class="pf-note">Antipaywall links to this project. It doesn't host, copy or change it.</p>
     </aside>
   </section>

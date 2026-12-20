@@ -71,7 +71,7 @@ export const PARTS: Part[] = [
       {
         id: 'license',
         title: 'Choose a license',
-        why: 'Without a license, the law says nobody may use, copy or change your code, even though they can read it. Public is not the same as open source.',
+        why: 'A public repository lets people read the code. A license tells them what they can do with it.',
         how: [
           'MIT: anyone can do almost anything, including use it in paid products, as long as they keep your copyright notice. The most common choice.',
           'Apache-2.0: like MIT, plus an explicit patent grant. Common for company-backed projects.',
@@ -82,11 +82,23 @@ export const PARTS: Part[] = [
         checked: true,
       },
       {
+        id: 'release-license',
+        title: 'Compare the license you ship',
+        why: 'People who download the last release may get different terms from people who clone the latest code.',
+        how: [
+          'Compare the license in your working tree with the file at the most recent release tag and in the published archive.',
+          'Check every package manifest against the file it ships. Review missing files, extra clauses and conflicting declarations before publishing.',
+          'If you change terms, document which version changed and who authorized it. Confirm you have permission from the relevant rights holders.',
+        ],
+        need: 'all',
+      },
+      {
         id: 'deps',
         title: 'Check your dependencies allow it',
         why: 'Code you include, or depend on, comes with its own license. A GPL dependency limits how you can license your project; a dependency with no license at all may not be usable.',
         how: [
-          'List your dependencies\' licenses (for Node: `npx license-checker --summary`; for Python: `pip-licenses`).',
+          'List dependency licenses with a trusted local tool. For Node use `license-checker --summary`. For Python use `pip-licenses`.',
+          'Read the license in the version your lockfile selects. A label like `MIT*` is a guess. A custom name like `LicenseRef-MITNC-1.0` is a separate license.',
           'Keep any copied third-party code in its own folder with its original license.',
           'Check images, fonts and datasets too: "non-commercial" licenses are common there.',
         ],
