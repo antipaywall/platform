@@ -1,6 +1,5 @@
 ---
 import Platform from '../../layouts/Platform.astro';
-import ResearchNav from '../../components/ResearchNav.astro';
 import { feed, source, types, findProjects, getDirectory, perPage } from '../../lib/mitnc';
 const { entries, asOf, status } = await getDirectory();
 const sample = status === 'examples';
@@ -10,120 +9,149 @@ const date = (iso: string) => new Date(iso).toLocaleDateString('en-US', {month:'
 const owners = new Set(entries.map(x=>x.name.split('/')[0].toLowerCase())).size;
 const migrated = entries.filter(x => x.kind === 'Migrated').length;
 ---
-<Platform title="Projects using the MIT + No Claude license" description="Search GitHub projects with MITNC license files. Inspect the change, compare releases and see when each record was checked." noindex={Boolean(Astro.url.search)}>
-  <div class="wrap">
-    <ResearchNav />
-    <header>
-      <h1 class="pf-title">Who uses the <mark>“No Claude”</mark> license?</h1>
-      <p><a href="https://github.com/the-shop/mitnc/blob/main/LICENSE">MITNC</a> excludes Anthropic from its grant of permissions.
-        Its authors call it source-available. Projects licensed solely under these terms don’t qualify under our <a href="/hackathon/rules">open-source rules</a>.</p>
-    </header>
-    {sample ? <p class="message" role="status">The full directory is unavailable. Here are six license files we checked on December 20, 2026. <a href={source}>See the source index</a>.</p> :
-      <div class="totals">
-        <div><b>{n(entries.length)}</b> repositories</div>
-        <div><b>{n(owners)}</b> owner accounts</div>
-        <div><b>{n(migrated)}</b> switched from another license</div>
-      </div>}
-    <div class="source">
-      <span>{status==='cached' ? 'Last saved results. Refresh failed. ' : ''}{sample ? 'Selected examples' : <>From <a href={source}>MITNC Pulse</a> · {date(asOf)}, {asOf.slice(11,16)} UTC · Forks excluded</>}</span>
-      <a href="#method">How we count</a>
+<Platform title="MITNC directory" description="Search GitHub projects using the MIT + No Claude license and compare releases." noindex={Boolean(Astro.url.search)}>
+  <header class="wrap pf-hero">
+    <div class="pf-hero-main">
+      <h1 class="pf-title">MITNC directory</h1>
+      <p class="lede">
+        These GitHub projects use <a href="https://github.com/the-shop/mitnc/blob/main/LICENSE">MIT + No Claude</a>, a license that excludes Anthropic.
+      </p>
     </div>
-    <section id="results" aria-label="Directory">
-      <form action="/licenses/mitnc#results" role="search">
-        <label>Find a project<input type="search" name="q" value={q} maxlength="120" placeholder="Owner, repo, language or previous license" /></label>
-        {!sample && <>
-          <label>How it started<select name="type" class="pf-select">
+    <div class="pf-hero-side counts">
+      {sample ? (
+        <p class="pf-brick p2" role="status">The full directory is unavailable. Here are six license files we checked on December 20, 2026. <a href={source}>See the source index</a></p>
+      ) : (
+        <div class="pf-stats totals">
+          <div class="pf-stat pf-brick p4"><b>{n(entries.length)}</b><span>Repositories</span></div>
+          <div class="pf-stat pf-brick p3"><b>{n(owners)}</b><span>Owners</span></div>
+          <div class="pf-stat pf-brick p2"><b>{n(migrated)}</b><span>Switched<span class="detail"> from another license</span></span></div>
+        </div>
+      )}
+      <p class="source pf-note">
+        {status === 'cached' && <strong>Showing saved results. Refresh failed. </strong>}
+        {sample ? 'Selected examples' : <>From <a href={source}>MITNC Pulse</a> · {date(asOf)}, {asOf.slice(11,16)} UTC · Forks excluded</>}
+        {' · '}<a href="#method">How we count</a>
+      </p>
+    </div>
+  </header>
+
+  <section id="results" class="wrap pf-section" aria-label="Directory">
+    <form action="/licenses/mitnc#results" role="search">
+      <label class="field pf-search">Find a project
+        <input type="search" name="q" value={q} maxlength="120" placeholder="Owner, repo, language or license" autocomplete="off" />
+      </label>
+      {!sample && <>
+        <label class="field">License history
+          <select name="type" class="pf-select">
             <option value="">All changes</option>
-            {Object.entries(types).map(([value,label]) => <option value={value} selected={kind===value}>{label}</option>)}
-          </select></label>
-          <label>Order by<select name="sort" class="pf-select">
-            <option value="stars" selected={order==='stars'}>Most stars</option>
-            <option value="recent" selected={order==='recent'}>Latest change</option>
-            <option value="name" selected={order==='name'}>Name</option>
-          </select></label>
-        </>}
-        <button class="key" type="submit">Search</button>
-      </form>
-      <div class="results-head">
-        <span>{count ? <>{n((page-1)*perPage+1)}–{n((page-1)*perPage+matches.length)} of {n(count)}</> : 'No matches'}{q && <> for “{q}”</>}</span>
-        {(q || kind || order!=='stars') && <a href="/licenses/mitnc#results">Clear filters</a>}
-      </div>
-      <ul>
-        {matches.map(r => (
-          <li>
+            {Object.entries(types).map(([value, label]) => <option value={value} selected={kind === value}>{label}</option>)}
+          </select>
+        </label>
+        <label class="field">Order by
+          <select name="sort" class="pf-select">
+            <option value="stars" selected={order === 'stars'}>Most stars</option>
+            <option value="recent" selected={order === 'recent'}>Latest change</option>
+            <option value="name" selected={order === 'name'}>Name</option>
+          </select>
+        </label>
+      </>}
+      <button class="key" type="submit">Search</button>
+    </form>
+
+    <div class="pf-head-row pf-sub results-head">
+      <span>{count ? <>{n((page-1)*perPage+1)}–{n((page-1)*perPage+matches.length)} of {n(count)} {count === 1 ? 'project' : 'projects'}</> : 'No matches'}{q && <> for “{q}”</>}</span>
+      {(q || kind || order !== 'stars') && <a href="/licenses/mitnc#results">Clear filters</a>}
+    </div>
+    <ul class="pf-list">
+      {matches.map(r => (
+        <li class="pf-row">
+          <div class="pf-pcard-top">
+            <img src={`https://github.com/${r.name.split('/')[0]}.png?size=88`} alt="" width="44" height="44" loading="lazy" decoding="async" />
             <div class="project">
-              <a href={`https://github.com/${r.name}`}>{r.name}</a>
-              <small>{[r.language, r.stars !== null ? n(r.stars)+' stars' : ''].filter(Boolean).join(' · ')}</small>
+              <a class="pf-h3" href={`https://github.com/${r.name}`}>{r.name}</a>
+              <div class="pf-pcard-meta">
+                {r.stars !== null && <span class="num" aria-label={n(r.stars) + ' stars'}>★ {n(r.stars)}</span>}
+                {r.language && <span>{r.language}</span>}
+              </div>
             </div>
-            <div>
-              <strong>{sample ? 'MITNC at this revision' : r.previous ? r.previous+' → MITNC' : types[r.kind]}</strong>
-              {r.commit && r.date && <small><a href={`https://github.com/${r.name}/commit/${r.commit}`}>Commit · {date(r.date)}</a></small>}
-            </div>
-            <div>
-              <a href={`https://github.com/${r.name}/blob/${r.head}/${r.path}`}>Read license ↗</a>
-              <small>Checked {date(r.checked)}</small>
-            </div>
-            <a class="compare" href={`/tools/license-check?q=${encodeURIComponent(r.name)}`} aria-label={`Compare versions of ${r.name}`}>Compare versions →</a>
-          </li>
-        ))}
-      </ul>
-      {!count && <p class="message">Try just the repository name. A missing result can mean the project hasn’t been indexed yet. <a href="/tools/license-check">Check it directly</a>.</p>}
-      {pages > 1 && <nav aria-label="Results pages">
-        {page>1 ? <a href={href(page-1)} rel="prev">← Previous</a> : <span />}
-        <span>Page {n(page)} of {n(pages)}</span>
-        {page<pages ? <a href={href(page+1)} rel="next">Next →</a> : <span />}
-      </nav>}
-    </section>
-    <section id="method">
+          </div>
+          <div>
+            <strong>{sample ? 'MITNC at this revision' : r.previous ? r.previous + ' → MITNC' : types[r.kind]}</strong>
+            {r.commit && r.date && <p class="pf-note"><a href={`https://github.com/${r.name}/commit/${r.commit}`}>Commit · {date(r.date)}</a></p>}
+          </div>
+          <div>
+            <a class="license" href={`https://github.com/${r.name}/blob/${r.head}/${r.path}`}>Read license ↗</a>
+            <p class="pf-note">Checked {date(r.checked)}</p>
+          </div>
+          <a class="key key-sm key-milk compare" href={`/tools/license-check?q=${encodeURIComponent(r.name)}`} aria-label={`Compare versions of ${r.name}`}>Compare versions →</a>
+        </li>
+      ))}
+    </ul>
+    {!count && <div class="pf-panel">
+      <h2 class="pf-h3">Try just the repository name</h2>
+      <p>The index may not include this project yet. <a href="/tools/license-check">Check it directly</a>.</p>
+    </div>}
+    {pages > 1 && <nav aria-label="Results pages" class="pf-chips">
+      {page > 1 && <a class="pf-toggle" href={href(page-1)} rel="prev">← Previous</a>}
+      <span class="pf-sub">Page {n(page)} of {n(pages)}</span>
+      {page < pages && <a class="pf-toggle" href={href(page+1)} rel="next">Next →</a>}
+    </nav>}
+  </section>
+
+  <section class="pf-band" id="method">
+    <div class="wrap pf-section">
       <h2 class="pf-h2">How we count</h2>
-      <p>We use the <a href={feed}>public index</a> from <a href={source}>MITNC Pulse</a> by nagisanzenin. We count each repository once, skip forks and failed rechecks, and include only entries classified as MITNC with a link to the root license. One owner can change hundreds of projects. Coverage is partial.</p>
-      <p>“Switched” means the index recorded an earlier license. Adding a file alone doesn’t tell us which rights applied before. A project can change again after a check, and a published release can differ from its default branch.</p>
-      <p>We cache the index for 15 minutes. <a href={source+'/blob/main/LICENSE'}>Source terms</a> · <a href="/research/license-changes">Read how we checked our own directory</a></p>
-    </section>
-  </div>
+      <div class="pf-writeup">
+        <p>We count each repository in <a href={source}>MITNC Pulse</a> by nagisanzenin once. We require a link to the MITNC license file and exclude forks and failed rechecks. The <a href={feed}>index</a> covers part of GitHub. One owner may have many projects.</p>
+        <p>“Switched” means the index recorded an earlier license. Releases can differ from the default branch. Projects using only MITNC are source-available and don’t qualify under our <a href="/hackathon/rules">open-source rules</a>.</p>
+        <p>We cache the index for 15 minutes. <a href={source + '/blob/main/LICENSE'}>Source terms</a> · <a href="/research/license-changes">Our catalog comparison</a></p>
+      </div>
+    </div>
+  </section>
 </Platform>
+
 <style>
-  header {display:grid;grid-template-columns:1.5fr 1fr;align-items:end;gap:5%;padding:clamp(28px,4.5vw,62px) 0 32px}
-  h1.pf-title{font-size:clamp(2.5rem,5.1vw,4.75rem);text-wrap:pretty;line-height:1.01}
-  mark{color:inherit;background:linear-gradient(transparent 57%,var(--marigold) 57% 92%,transparent 92%);white-space:nowrap}
-  header p,#method p,.source,small,.results-head{color:var(--ink-2)}
-  a{text-underline-offset:3px}
-  .totals{display:flex;flex-wrap:wrap;gap:12px 44px;padding:20px 0;border-block:1px solid var(--line)}
-  .totals div{display:flex;align-items:baseline;gap:10px;font-weight:700}
-  .totals b{font:800 2rem/1 var(--display);letter-spacing:-.03em}
-  .source,.results-head,nav{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:.94rem;font-weight:700;padding:14px 0;overflow-wrap:anywhere}
-  #results{padding-top:12px}
-  form{display:flex;align-items:end;flex-wrap:wrap;gap:14px}
-  label{display:grid;gap:6px;font-weight:700;font-size:.91rem;min-width:0}
-  label:first-child{flex:1 1 310px}
-  input,.pf-select{border:1px solid var(--ink-3);background:#fff;border-radius:10px;padding:0 13px;height:49px;min-width:0;width:100%;font:500 1rem var(--text);color:var(--ink);box-shadow:none}
-  .key{min-height:45px;margin-bottom:4px}
-  .results-head{padding:20px 0 12px}
-  ul{list-style:none;margin:0;padding:0;border-top:1px solid var(--ink)}
-  li{display:grid;grid-template-columns:1.65fr 1fr 1fr auto;gap:16px;border-bottom:1px solid var(--line);align-items:center;padding:18px 0;font-weight:700;font-size:1rem}
-  li>div{min-width:0;overflow-wrap:anywhere}
-  .project>a{font-size:1.14rem;text-decoration:none}
-  li small{display:block;font-weight:500;font-size:.89rem;margin-top:2px}
-  .compare{font-weight:700;text-decoration:none}
-  li a:hover{text-decoration:underline}
-  .message{background:var(--milk-2);padding:18px;border-left:4px solid var(--marigold)}
-  #method{padding:32px 0 74px;max-width:72ch;display:grid;gap:14px}
-  @media(max-width:900px){
-    header {grid-template-columns:1fr;gap:16px}
-    label:first-child{flex-basis:100%}
-    label{flex:1}
-    li{grid-template-columns:1fr 1fr;gap:12px}
-    .compare{font-size:.94rem}
+  .pf-hero { align-items: center; gap: 28px; }
+  .counts { display: grid; flex-basis: 370px; gap: 14px; }
+  .totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .totals .pf-brick { padding: 16px 20px 22px; gap: 4px; font-weight: 700; line-height: 1.2; }
+  .totals .pf-brick:last-child { grid-column: 1 / -1; display: flex; gap: 14px; align-items: center; }
+  .totals b { font-size: clamp(2rem, 3.3vw, 3rem); }
+  #results { padding-top: 0; }
+  form { display: flex; align-items: end; flex-wrap: wrap; gap: 14px; }
+  label.field { font-weight: 700; font-size: 0.9375rem; min-width: 0; }
+  label.pf-search { display: grid; gap: 6px; flex: 1 1 290px; max-width: none; }
+  .pf-search input, .pf-select { min-width: 0; width: 100%; min-height: 54px; font-size: 1rem; }
+  .pf-row { display: grid; grid-template-columns: minmax(0, 1.65fr) 1fr 1fr auto; overflow-wrap: anywhere; }
+  .project { display: grid; gap: 6px; min-width: 0; }
+  .project a { text-decoration: none; font-size: 1.35rem; }
+  .project a:hover { text-decoration: underline; }
+  .license { font-weight: 700; }
+  .results-head { overflow-wrap: anywhere; }
+  nav.pf-chips { justify-content: center; align-items: center; }
+  a { text-underline-offset: 0.18em; }
+  @media (max-width: 1041px) {
+    .totals { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .totals .pf-brick:last-child { grid-column: auto; display: grid; gap: 4px; }
+    .detail { display: none; }
   }
-  @media(max-width:540px){
-    .totals{display:grid}
-    .totals b{min-width:5ch;font-size:1.6rem}
-    .key{width:100%}
-    form{gap:10px}
-    li{font-size:.9rem}
-    li small{font-size:.82rem}
-    .project{grid-column:1/-1}
-    .compare{grid-column:1/-1}
-    .pf-select{font-size:.92rem;padding:0 8px}
+  @media (max-width: 950px) {
+    label.pf-search { flex-basis: 100%; }
+    label { flex: 1; }
+    .pf-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .compare { justify-self: start; }
+  }
+  @media (max-width: 600px) {
+    .counts { gap: 10px; }
+    .totals { gap: 6px; }
+    .totals .pf-brick { padding: 12px 6px 18px; border-radius: 14px; text-align: center; font-size: clamp(0.775rem, 3.4vw, 0.95rem); }
+    .totals b { font-size: clamp(1.625rem, 7vw, 2rem); }
+    form { gap: 10px; }
+    .pf-select { font-size: 0.9375rem; padding-inline: 8px; }
+    form .key { width: 100%; }
+    .pf-row { padding: 18px; gap: 14px; font-size: 0.9375rem; }
+    .pf-row .pf-note { font-size: 0.8125rem; }
+    .pf-pcard-top, .compare { grid-column: 1 / -1; }
+    .compare { justify-self: stretch; }
   }
 </style>

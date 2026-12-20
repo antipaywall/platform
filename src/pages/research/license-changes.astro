@@ -2,54 +2,39 @@
 import Investigation from '../../layouts/Investigation.astro';
 import '../../research/changes.css';
 ---
-<Investigation
-  title="The release says MIT. The latest code says “No Claude.”"
-  description="We checked our own directory and found a project with two different license files. We also tested the tool we recommended to developers."
-  image="/research/license-changes.png"
->
-<main>
-<header><div><a href="/research">← Research</a><time datetime="2026-12-20">December 20, 2026</time></div>
-<h1><span>The release says MIT.</span> The latest code says “No Claude.”</h1>
-<p>We listed a project as MIT. Whether that’s what you get depends on which version you download.</p></header>
-<figure class="compare">
-<div>
-<section><h3>Latest release · v0.17.0</h3><span>October 25, 2026 / ce65652</span>
-<strong>MIT License</strong>
-<a href="https://github.com/amikai/openings-mcp/blob/ce65652a9f53e3246ec5e2586aa9d9e1648a40ed/LICENSE">Read the release license</a></section>
-<section><h3>Latest code · main</h3><span>December 20, 2026 / af2d112</span>
-<strong>MIT + <mark>NO CLAUDE</mark></strong>
-<a href="https://github.com/amikai/openings-mcp/commit/af2d1126f7b27738da4cbc527266a7d90f764683">See exactly what changed</a></section>
-</div>
-<figcaption>We checked both versions of <a href="https://github.com/amikai/openings-mcp">amikai/openings-mcp</a>, a tool for searching job boards, on December 20. <a href="https://github.com/amikai/openings-mcp/blob/af2d1126f7b27738da4cbc527266a7d90f764683/LICENSE">Read the new terms.</a></figcaption>
-</figure>
-<article>
-<p>At 05:52 UTC on December 20, the maintainer of <code>openings-mcp</code> changed three files. One was the README. One described how to publish the software. The third was the license.</p>
-<p>When we looked later that day, <a href="/research/antipaywall-license-evidence.zip">our directory export (ZIP)</a> still described the project as MIT. That matches the file in the <a href="https://github.com/amikai/openings-mcp/releases/tag/v0.17.0">most recent release</a>. Anyone downloading the code from the main branch would get a different file.</p>
-<p>If you install the release and a teammate builds from the latest code, you’ll each see different terms.</p>
-<h2>What changed?</h2>
-<p>Two days earlier, Anthropic <a href="https://www.anthropic.com/news/expanding-safeguards-ai-research">announced limits</a> on how the next public version of Claude Opus will help developers train language models. The authors of <a href="https://github.com/the-shop/mitnc">MIT + No Claude</a> say they wrote the license in response.</p>
-<p>The new terms exclude Anthropic and related parties from the permissions they grant. Section 2 says independent developers can still choose their own tools for their own work unrelated to Anthropic. That choice gives Anthropic no additional rights under the license. <a href="https://github.com/the-shop/mitnc/blob/main/LICENSE">Read the full license</a>.</p>
-<p>The authors describe the license as source-available. The <a href="https://opensource.org/osd">Open Source Definition</a> rules out excluding specific people or groups. That distinction matters here. Our <a href="/hackathon/rules">hackathon</a> requires an OSI-approved license.</p>
-<h2>We checked our own directory</h2>
-<p>We compared the names of all <b>5,088 projects</b> in our public export with <b>4,011 non-fork repositories</b> that the independent <a href="https://github.com/nagisanzenin/mitnc-pulse">MITNC Pulse</a> project classified as MITNC. One name matched. We opened the license files to check it.</p>
-<p>This measures the overlap between two lists. A project missing from the comparison could still have changed its license.</p>
-<details class="records"><summary>Check the match and the refresh date</summary>
-<p>We took the <a href="https://github.com/nagisanzenin/mitnc-pulse/blob/672c33100e14f4076002198496ae1ffe8db86afc/docs/api/v1.json">Pulse snapshot</a> from 14:31 UTC and the <a href="https://www.antipaywall.org/open-data/projects.json">Antipaywall export</a> generated at 14:34 UTC. We compared the full owner and repository names, ignoring case. We excluded two forks from Pulse. We didn’t inspect every repository’s files.</p>
-<p>The date on our export tells you when the file was created. It doesn’t tell you when GitHub last supplied each project’s details. Our <a href="https://github.com/antipaywall/platform/actions/runs/50624725760">scheduled job</a> reported a rate limit that day. The export contains no individual check dates.</p>
-<p>Compare <a href="https://github.com/amikai/openings-mcp/blob/8f3b5116c846cde47824a3cd414f47261e83f976/LICENSE">the previous revision</a> with <a href="https://github.com/amikai/openings-mcp/blob/af2d1126f7b27738da4cbc527266a7d90f764683/LICENSE">the revision that changed the license</a>. The release tag’s license file is identical to the one immediately before the change.</p>
-</details>
-<h2>What the asterisk means</h2>
-<p>Our <a href="/open-source-ready#deps">Open Source Ready guide</a> recommended a command that lists the licenses of the software a project uses. We tried it on a separate example, a JavaScript package called <code>@gracefullight/json-adapter</code>.</p>
-<p>Here’s what <code>license-checker --summary</code> showed for that dependency in two clean installs.</p>
-<div class="example">
-<section><div><strong>3.8.0</strong><span>Previous version</span></div><div><code>Apache-2.0</code><span>The license file says Apache 2.0.</span></div></section>
-<section><div><strong>3.9.0</strong><span>Updated version</span></div><div><code><mark>MIT*</mark></code><span>The license file says MIT + No Claude.</span></div></section>
-<details><summary>Why did the MIT-only check accept 3.9.0?</summary>
-<div class="note">The <a href="https://github.com/davglass/license-checker/blob/de6e9a42513aa38a58efc6b202ee5281ed61f486/README.md#L59">asterisk indicates a guess</a>. The package points to a license file. Version 25.0.1 of the checker recognized language from MIT and <a href="https://github.com/davglass/license-checker/blob/de6e9a42513aa38a58efc6b202ee5281ed61f486/lib/index.js#L447">matched the letters MIT</a> in that guess. In a separate test, <code>--onlyAllow MIT</code> rejected 3.8.0 and accepted 3.9.0. Both test projects declared MIT for the parent. In a separate control, marking the parent private made the checker report that parent as UNLICENSED and reject both installations. The guide recommended listing licenses. The allowlist test was our own.</div></details>
-</div>
-<p>We checked the manifests and license files of 26 npm releases that included these terms. <b>All 26 produced the same MIT* guess.</b> They came from four repositories under two owners. That’s a targeted sample. It can’t tell us how often this happens across npm.</p>
-<details class="records"><summary>See all 26 packages and the files we checked</summary><p>Choose a package to compare the versions. Each version number links to the original npm archive. The links download compressed files. The last column opens the corresponding source revision.</p>
-<table><thead><tr><th>Package</th><th>Prior</th><th>New</th><th>Source</th></tr></thead><tbody><tr><td><a href="/tools/license-check?q=oh-my-agent@27.7.1">oh-my-agent</a></td><td><a href="https://registry.npmjs.org/oh-my-agent/-/oh-my-agent-27.7.0.tgz">27.7.0</a></td><td><a href="https://registry.npmjs.org/oh-my-agent/-/oh-my-agent-27.7.1.tgz">27.7.1</a></td><td><a href="https://github.com/first-fluke/oh-my-agent/commit/791df39c92bf6be4ee53da3700d87ba852140f76">791df39</a></td></tr>
+<Investigation slug="license-changes">
+  <a slot="action" class="key key-sm" href="#packages">26 releases ↓</a>
+  <figure slot="evidence" class="pf-hero-side pf-panel release-scan" id="json-adapter">
+    <figcaption class="pf-h3">@gracefullight/json-adapter 3.9.0</figcaption>
+    <div class="pf-brick p2"><small>license-checker 25.0.1</small><b>MIT*</b></div>
+    <div class="pf-brick p3"><small>License in the package</small><b>MIT + No Claude</b></div>
+    <a href="/tools/license-check?q=%40gracefullight%2Fjson-adapter%403.9.0">Compare with version 3.8.0 →</a>
+  </figure>
+
+  <h2 class="pf-h2">The MIT-only check passed</h2>
+  <p>We tested <code>license-checker</code>, the npm tool we recommended in our <a href="/open-source-ready#deps">Open Source Ready guide</a>. Version 3.9.0 of <code>@gracefullight/json-adapter</code> ships with the <a href="https://github.com/the-shop/mitnc/blob/main/LICENSE">MIT + No Claude license (MITNC)</a>. It excludes Anthropic and related parties. Standard MIT has no such restriction.</p>
+  <p>We installed two versions separately and ran <code>license-checker --onlyAllow MIT</code>. It rejected the older Apache release but accepted the one with the extra restriction.</p>
+  <div class="pf-panel test-results">
+    <table>
+      <thead><tr><th>Version</th><th>License file</th><th>Tool output</th><th>MIT only</th></tr></thead>
+      <tbody>
+        <tr><td>3.8.0</td><td>Apache-2.0</td><td>Apache-2.0</td><td>Rejected</td></tr>
+        <tr><td>3.9.0</td><td>MITNC</td><td>MIT*</td><td><mark>Passed</mark></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <details>
+    <summary>Why the tool accepted MIT*</summary>
+    <p>The <a href="https://github.com/davglass/license-checker/blob/de6e9a42513aa38a58efc6b202ee5281ed61f486/README.md#L59">asterisk marks a guess</a>. The tool recognized parts of the MIT text. Its <a href="https://github.com/davglass/license-checker/blob/de6e9a42513aa38a58efc6b202ee5281ed61f486/lib/index.js#L447">allowlist check</a> matched the letters MIT in that guess.</p>
+    <p>Both test projects declared MIT. Marking the parent private made the tool label it UNLICENSED and reject both installs. Our guide recommended the summary command. We added the MIT-only test.</p>
+  </details>
+
+  <h2 class="pf-h2" id="packages">26 releases from four repositories</h2>
+  <p>We ran <code>license-checker --summary</code> on the manifest and license file from each release. All 26 returned <code>MIT*</code>. Two owners maintain the four repositories. This sample can’t tell us how often the tool gets it wrong across npm.</p>
+  <details class="records">
+    <summary>All 26 packages and source files</summary>
+    <p>Package names open the checker. Version numbers download the original npm archives.</p>
+    <div class="package-table" tabindex="0" role="region" aria-label="Tested releases"><table><thead><tr><th>Package</th><th>Prior</th><th>New</th><th>Source</th></tr></thead><tbody><tr><td><a href="/tools/license-check?q=oh-my-agent@27.7.1">oh-my-agent</a></td><td><a href="https://registry.npmjs.org/oh-my-agent/-/oh-my-agent-27.7.0.tgz">27.7.0</a></td><td><a href="https://registry.npmjs.org/oh-my-agent/-/oh-my-agent-27.7.1.tgz">27.7.1</a></td><td><a href="https://github.com/first-fluke/oh-my-agent/commit/791df39c92bf6be4ee53da3700d87ba852140f76">791df39</a></td></tr>
 <tr><td><a href="/tools/license-check?q=@gracefullight/docusaurus-plugin-baidu-analytics@1.0.1">@gracefullight/docusaurus-plugin-baidu-analytics</a></td><td><a href="https://registry.npmjs.org/@gracefullight/docusaurus-plugin-baidu-analytics/-/docusaurus-plugin-baidu-analytics-1.0.0.tgz">1.0.0</a></td><td><a href="https://registry.npmjs.org/@gracefullight/docusaurus-plugin-baidu-analytics/-/docusaurus-plugin-baidu-analytics-1.0.1.tgz">1.0.1</a></td><td><a href="https://github.com/gracefullight/docusaurus-plugins/commit/50e2ff9e1bdb7f8ed4870776c1101debfdd572a5">50e2ff9</a></td></tr>
 <tr><td><a href="/tools/license-check?q=@gracefullight/docusaurus-plugin-channelio@1.0.1">@gracefullight/docusaurus-plugin-channelio</a></td><td><a href="https://registry.npmjs.org/@gracefullight/docusaurus-plugin-channelio/-/docusaurus-plugin-channelio-1.0.0.tgz">1.0.0</a></td><td><a href="https://registry.npmjs.org/@gracefullight/docusaurus-plugin-channelio/-/docusaurus-plugin-channelio-1.0.1.tgz">1.0.1</a></td><td><a href="https://github.com/gracefullight/docusaurus-plugins/commit/11edc1e0d7531a7d16376a2703d992c11b230595">11edc1e</a></td></tr>
 <tr><td><a href="/tools/license-check?q=@gracefullight/docusaurus-plugin-chatra@1.0.1">@gracefullight/docusaurus-plugin-chatra</a></td><td><a href="https://registry.npmjs.org/@gracefullight/docusaurus-plugin-chatra/-/docusaurus-plugin-chatra-1.0.0.tgz">1.0.0</a></td><td><a href="https://registry.npmjs.org/@gracefullight/docusaurus-plugin-chatra/-/docusaurus-plugin-chatra-1.0.1.tgz">1.0.1</a></td><td><a href="https://github.com/gracefullight/docusaurus-plugins/commit/93306f927cca0b8c7783c240366f9d809585846e">93306f9</a></td></tr>
@@ -74,15 +59,29 @@ import '../../research/changes.css';
 <tr><td><a href="/tools/license-check?q=@gracefullight/saju@2.0.1">@gracefullight/saju</a></td><td><a href="https://registry.npmjs.org/@gracefullight/saju/-/saju-2.0.0.tgz">2.0.0</a></td><td><a href="https://registry.npmjs.org/@gracefullight/saju/-/saju-2.0.1.tgz">2.0.1</a></td><td><a href="https://github.com/gracefullight/pkgs/commit/24a8df71b3efd6b24d23c68bdbe06db955f16d78">24a8df7</a></td></tr>
 <tr><td><a href="/tools/license-check?q=@gracefullight/tems-trp-parser@0.1.6">@gracefullight/tems-trp-parser</a></td><td><a href="https://registry.npmjs.org/@gracefullight/tems-trp-parser/-/tems-trp-parser-0.1.5.tgz">0.1.5</a></td><td><a href="https://registry.npmjs.org/@gracefullight/tems-trp-parser/-/tems-trp-parser-0.1.6.tgz">0.1.6</a></td><td><a href="https://github.com/gracefullight/pkgs/commit/24a8df71b3efd6b24d23c68bdbe06db955f16d78">24a8df7</a></td></tr>
 <tr><td><a href="/tools/license-check?q=@gracefullight/validate-branch@1.2.1">@gracefullight/validate-branch</a></td><td><a href="https://registry.npmjs.org/@gracefullight/validate-branch/-/validate-branch-1.2.0.tgz">1.2.0</a></td><td><a href="https://registry.npmjs.org/@gracefullight/validate-branch/-/validate-branch-1.2.1.tgz">1.2.1</a></td><td><a href="https://github.com/gracefullight/pkgs/commit/24a8df71b3efd6b24d23c68bdbe06db955f16d78">24a8df7</a></td></tr>
-<tr><td><a href="/tools/license-check?q=@gracefullight/json-adapter@3.9.0">@gracefullight/json-adapter</a></td><td><a href="https://registry.npmjs.org/@gracefullight/json-adapter/-/json-adapter-3.8.0.tgz">3.8.0</a></td><td><a href="https://registry.npmjs.org/@gracefullight/json-adapter/-/json-adapter-3.9.0.tgz">3.9.0</a></td><td><a href="https://github.com/gracefullight/json-adapter/commit/b887ade7849119c130f666ea1d2537fd26084506">b887ade</a></td></tr></tbody></table></details>
-<h2>Which version are you using?</h2>
-<p>Start with the exact version you installed. For a published package, read the license that came inside it. For code you copied from GitHub, open the license at that commit. If you see an asterisk, treat it as a reason to check.</p>
-<p>You can <a href="/tools/license-check?q=amikai%2Fopenings-mcp">check the two versions of openings-mcp now</a> or explore the <a href="/licenses/mitnc">MITNC directory</a> to see which other projects have changed.</p>
-</article>
-<footer><h2>Sources and methods</h2>
-<p><a href="/research/antipaywall-license-evidence.zip" download>Download the catalog comparison, test results and instructions</a> · <a href="/research/npm-comparison.zip" download>Earlier npm study</a></p>
-<p>These checks describe the files and software behavior we observed on December 20, 2026. We haven’t determined whether the terms are enforceable or whether Anthropic has used any of these projects. We used AI to help with the analysis and writing.</p>
-<p>Related investigation · <a href="/research/anthropic">Anthropic used open-source code to train Claude</a></p>
-</footer>
-</main>
+<tr><td><a href="/tools/license-check?q=@gracefullight/json-adapter@3.9.0">@gracefullight/json-adapter</a></td><td><a href="https://registry.npmjs.org/@gracefullight/json-adapter/-/json-adapter-3.8.0.tgz">3.8.0</a></td><td><a href="https://registry.npmjs.org/@gracefullight/json-adapter/-/json-adapter-3.9.0.tgz">3.9.0</a></td><td><a href="https://github.com/gracefullight/json-adapter/commit/b887ade7849119c130f666ea1d2537fd26084506">b887ade</a></td></tr></tbody></table></div>
+  </details>
+
+  <h2 class="pf-h2">Our directory also showed MIT</h2>
+  <p>We found a separate issue in Antipaywall. We listed <a href="https://github.com/amikai/openings-mcp">amikai/openings-mcp</a> as MIT. That was correct for the release. On December 20, the maintainer <a href="https://github.com/amikai/openings-mcp/commit/af2d1126f7b27738da4cbc527266a7d90f764683">changed the main branch to MITNC</a>.</p>
+  <figure class="pf-panel release-scan">
+    <figcaption class="pf-h3">amikai/openings-mcp</figcaption>
+    <a class="pf-brick p4" href="https://github.com/amikai/openings-mcp/blob/ce65652a9f53e3246ec5e2586aa9d9e1648a40ed/LICENSE"><small>v0.17.0 · Oct 25</small><b>MIT ↗</b></a>
+    <a class="pf-brick p2" href="https://github.com/amikai/openings-mcp/blob/af2d1126f7b27738da4cbc527266a7d90f764683/LICENSE"><small>main · Dec 20</small><b>MITNC ↗</b></a>
+  </figure>
+  <details>
+    <summary>How we found the mismatch</summary>
+    <p>We matched the 5,088 project names in our December 20 <a href="/research/antipaywall-license-evidence.zip">export (ZIP)</a> against 4,011 non-fork repositories in <a href="https://github.com/nagisanzenin/mitnc-pulse/blob/672c33100e14f4076002198496ae1ffe8db86afc/docs/api/v1.json">MITNC Pulse</a>. One name matched. We compared the license files for that project.</p>
+    <p>Our <a href="https://github.com/antipaywall/platform/actions/runs/50624725760">sync hit a rate limit</a>. The export only recorded when we generated the file. We couldn’t verify when the catalog last checked this project.</p>
+  </details>
+  <p>Check the license that came with the exact version you installed. If a tool returns <code>MIT*</code>, read the file before you approve the dependency.</p>
+  <div class="pf-chips">
+    <a class="key key-sm" href="/tools/license-check?q=amikai%2Fopenings-mcp">Compare versions →</a>
+    <a class="key key-sm key-milk" href="/licenses/mitnc">MITNC directory →</a>
+  </div>
+
+  <Fragment slot="methods">
+    <p><a href="/research/antipaywall-license-evidence.zip" download>Test results and instructions (ZIP)</a> · <a href="/research/npm-comparison.zip" download>Package selection and hashes (ZIP)</a></p>
+    <p class="pf-note">We tested the files on December 20, 2026. We didn’t assess enforceability or whether Anthropic used any of these projects.</p>
+  </Fragment>
 </Investigation>

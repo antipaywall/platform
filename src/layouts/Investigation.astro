@@ -1,34 +1,49 @@
 ---
-import Head from '../components/Head.astro';
+import Platform from './Platform.astro';
 import { site } from '../config/site';
-import VercelAnalytics from '../components/VercelAnalytics.astro';
-interface Props {
-  title: string;
-  description: string;
-  image: string;
-}
-const { title, description, image } = Astro.props;
+import { investigations, type InvestigationId } from '../data/investigations';
+import '../research/investigation.css';
+
+interface Props { slug: InvestigationId }
+const { slug } = Astro.props;
+const { title, summary } = investigations[slug];
+const other = slug === 'anthropic' ? 'license-changes' : 'anthropic';
+const image = `/og/research/${slug}.png`;
 const story = {
-  '@type': 'Article', headline: title, description, datePublished: '2026-12-20',
+  '@type': 'Article', headline: title, description: summary, datePublished: '2026-12-20',
   publisher: { '@type': 'Organization', name: site.name, url: site.origin },
   image: new URL(image, site.origin).href,
 };
 ---
-<html lang="en" class="no-js">
-  <head>
-    <Head title={title} description={description} image={image} imageAlt={title} jsonLd={story} />
-  </head>
-  <body>
-    <slot />
-    <nav class="read-more" aria-label="More from Antipaywall">
-      <a href="/research">← All research</a>
-      <a href="/licenses/mitnc">MITNC directory</a>
-      <a href="/tools/license-check">Check a license</a>
+<Platform title={title} description={summary} image={image} imageAlt={title} jsonLd={story}>
+  <article class="investigation" id="article">
+    <header class="wrap pf-hero">
+      <div class="pf-hero-main">
+        <time class="pf-sub" datetime="2026-12-20">December 20, 2026</time>
+        <h1 class="pf-title">{title.replace('open-source', 'open‑source')}</h1>
+        <p class="lede">{summary}</p>
+        <div class="pf-chips">
+          <slot name="action" />
+          <a class="key key-sm key-milk" href="#methods">Sources ↓</a>
+        </div>
+      </div>
+      <slot name="evidence" />
+    </header>
+    <div class="pf-band">
+      <div class="wrap pf-section reading" id="content">
+        <slot />
+      </div>
+    </div>
+    <aside class="wrap pf-section reading" id="methods" aria-labelledby="sources-title">
+      <h2 class="pf-h2" id="sources-title">Sources and data</h2>
+      <slot name="methods" />
+      <p class="pf-note">We used AI to help with the analysis and writing.</p>
+    </aside>
+  </article>
+  <div class="pf-band">
+    <nav class="wrap pf-section pf-section-tight" aria-label="More investigations">
+      <a class="pf-brick p4" href={`/research/${other}`}><small>Related research</small><b>{investigations[other].title} →</b></a>
     </nav>
-    <VercelAnalytics />
-  </body>
-</html>
-<style>
-  .read-more { display:flex; justify-content:center; flex-wrap:wrap; padding:24px 18px 42px; gap:16px 28px; border-top:1px solid #d1cfc6; font:15px/1.4 system-ui,sans-serif }
-  @media print { .read-more{display:none} }
-</style>
+  </div>
+  <slot name="dialog" />
+</Platform>

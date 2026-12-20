@@ -1,0 +1,31 @@
+/* The platform hero pairs the headline with the original evidence. */
+.investigation .pf-hero { align-items: center; }
+.investigation .pf-hero-main { flex-basis: 50%; }
+.investigation .pf-hero-side { margin: 0; flex-basis: 40%; }
+.investigation .reading { max-width: calc(760px + 2 * var(--gutter)); overflow-wrap: anywhere; }
+.investigation .reading > p:not(.pf-note) { font-size: clamp(1.0625rem, 1.4vw, 1.1875rem); line-height: 1.65; }
+.investigation .reading > h2:not(:first-child) { margin-top: 1em; }
+.investigation .reading figure { margin: 6px 0; }
+.investigation .reading .pf-panel, .investigation .reading > details { background: var(--milk); }
+.investigation .reading > details { border-radius: 16px; box-shadow: 0 0 0 1px var(--line); padding: 0 clamp(14px, 3vw, 24px); }
+.investigation #methods > details { background: var(--card); }
+.investigation .reading summary { font-weight: 700; padding: 14px 0; cursor: pointer; }
+.investigation .reading details[open] { padding-bottom: 16px; }
+.investigation .reading details p { margin-bottom: 12px; }
+.investigation .reading details p:last-child { margin-bottom: 0; }
+.investigation .reading details + details { border-top: 1px solid var(--line); }
+.investigation .reading a:not([class]), .investigation .reading .download, #detail a:not([class]) {
+  font-weight: 700; text-underline-offset: .16em;
+}
+.investigation .reading a:not([class]):hover, #detail a:not([class]):hover { text-decoration-thickness: 2px; }
+.investigation code { font-size: .9em; overflow-wrap: anywhere; }
+.investigation mark { background: var(--marigold); color: inherit; }
+@media (max-width: 1000px) {
+  .investigation .pf-hero { gap: 24px; }
+  .investigation .pf-hero-side { flex-basis: 100%; }
+}
+@media print {
+  .site-head, .section-nav, .foot, .pf-hero-main .pf-chips, nav[aria-label="More investigations"] { display:none; }
+  .investigation figure { break-inside: avoid; }
+  .investigation h2 { break-after: avoid; }
+}

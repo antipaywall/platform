@@ -2344,8 +2344,8 @@ span.brick {
   }
 }
 
-/* The hackathon section's own menu, under the main one. */
-.hack-nav {
+/* Second-level menus for the hackathon and research. */
+.section-nav {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -2357,19 +2357,19 @@ span.brick {
   border-top: 1px solid var(--line);
   overflow-x: auto;
 }
-.hack-nav a {
+.section-nav a {
   text-decoration: none;
   padding: 6px 0;
   white-space: nowrap;
 }
-.hack-nav a:hover,
-.hack-nav a[aria-current='page'] {
+.section-nav a:hover,
+.section-nav a[aria-current='page'] {
   color: var(--ink);
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 0.35em;
 }
-.hack-nav .hack-join {
+.section-nav .hack-join {
   margin-left: auto;
   padding: 6px 14px 8px;
   border-radius: 999px;
@@ -2377,7 +2377,7 @@ span.brick {
   color: var(--ink);
   box-shadow: inset 0 -3px 0 oklch(0.56 0.17 30);
 }
-.hack-nav .hack-join:hover { text-decoration: none; }
+.section-nav .hack-join:hover { text-decoration: none; }
 
 /* A link the builder hasn't added is left out, not shown greyed. */
 .tile .plink-off { display: none; }

@@ -7,12 +7,14 @@ import { providerName, providerOf } from '../lib/accounts';
 import { isAdmin } from '../lib/db';
 import { isPublic, profilePath } from '../lib/profiles';
 import { seenAs } from '../lib/viewAs';
+import ResearchNav from './ResearchNav.astro';
 import ViewAsBar from './ViewAsBar.astro';
 
 // The organizer can look at the site as another kind of account: the header then shows what that account would see.
 const person = Astro.locals.person ? seenAs(Astro.locals.person, Astro.locals.viewAs) : null;
 const here = Astro.url.pathname;
 const cur = (on: boolean) => (on ? 'page' : undefined);
+const inResearch = here === '/research' || here.startsWith('/research/') || here === '/licenses/mitnc' || here === '/tools/license-check';
 const links = [
   { href: '/', label: 'Find', on: here === '/' || here.startsWith('/free-alternatives') || here === '/search' },
   { href: '/wall', label: 'The wall', on: here === '/wall' },
@@ -20,7 +22,7 @@ const links = [
   { href: '/ideas', label: 'Wanted', on: here.startsWith('/ideas') },
   { href: '/feed', label: 'Feed', on: here.startsWith('/feed') },
   { href: '/builders', label: 'Builders', on: here.startsWith('/builders') },
-  { href: '/research', label: 'Research', on: here.startsWith('/research') || here === '/licenses/mitnc' || here === '/tools/license-check' },
+  { href: '/research', label: 'Research', on: inResearch },
   { href: '/hackathon', label: 'Hackathon', on: here.startsWith('/hackathon') },
 ];
 // The hackathon is its own section: inside it, a second, smaller menu.
@@ -109,13 +111,14 @@ const mine = person
   </div>
   {
     inHackathon && (
-      <nav class="wrap hack-nav" aria-label="Hackathon">
+      <nav class="wrap section-nav" aria-label="Hackathon">
         {section.map((l) => <a href={l.href} aria-current={cur(l.on)}>{l.label}</a>)}
         <a class="hack-join" href="/hackathon/join" aria-current={cur(here.startsWith('/hackathon/join'))}>Join</a>
       </nav>
     )
   }
 </header>
+{inResearch && <ResearchNav />}
 
 <script>
   // Extras only: the header and the menu work without any of this.

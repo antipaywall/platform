@@ -1,67 +1,80 @@
 ---
 import Platform from '../../layouts/Platform.astro';
-import ResearchNav from '../../components/ResearchNav.astro';
 const input = (Astro.url.searchParams.get('q') || '').trim().slice(0, 300);
 ---
-<Platform title="Compare licenses on GitHub and npm" description="Check whether a project’s license changed. Compare the actual license files from a GitHub release and its latest code, or two published npm versions." noindex={Boolean(input)}>
-  <div class="wrap">
-    <ResearchNav />
-    <div class="license-page">
-      <header>
-        <h1 class="pf-title">Did the license change?</h1>
-        <p>Compare a GitHub release with the latest code, or see what changed between two versions of an npm package.</p>
-      </header>
-      <form id="lookup">
+<Platform title="License checker" description="Check whether a project’s license changed. Compare the actual license files from a GitHub release and its latest code, or two published npm versions." noindex={Boolean(input)}>
+  <section class="wrap pf-hero">
+    <div class="pf-hero-main">
+      <h1 class="pf-title">License checker</h1>
+      <p class="lede">Compare a GitHub release with the latest code, or compare two npm versions.</p>
+      <form id="lookup" class="field">
         <label for="target">Public GitHub repository or npm package</label>
-        <div>
-          <input id="target" type="text" maxlength="300" value={input} required spellcheck="false" autocomplete="off" autocapitalize="none" placeholder="owner/repo, GitHub URL or package@version" aria-describedby="hint" />
+        <div class="pf-search">
+          <input id="target" type="text" maxlength="300" value={input} required spellcheck="false" autocomplete="off" autocapitalize="none" placeholder="owner/repo or package@version" aria-describedby="hint" />
           <button class="key" type="submit">Check license →</button>
         </div>
-        <p id="hint">Public names only. Never paste a private URL or token. We look up files on GitHub or npm and cache results for 15 minutes.</p>
+        <p id="hint" class="help">Never paste private links or tokens. We cache results for 15 minutes.</p>
       </form>
-      <div class="examples">
-        <b>Try an example</b>
-        <a href="?q=amikai%2Fopenings-mcp">amikai/openings-mcp</a>
-        <a href="?q=%40gracefullight%2Fjson-adapter%403.9.0">@gracefullight/json-adapter@3.9.0</a>
-      </div>
       <noscript>Enable JavaScript to run a lookup. The <a href="/research/license-changes">published comparison</a> works without it.</noscript>
       <p id="state" role="status"></p>
-      <section id="comparison" aria-labelledby="assessment" tabindex="-1" hidden>
-        <div class="result-head">
-          <div><p id="subject"></p><h2 class="pf-h2" id="assessment"></h2></div>
-          <button class="key key-sm key-milk" id="copy" type="button">Copy link</button>
-        </div>
-        <div id="files"></div>
-        <p id="checked"></p>
-        <ul id="notes"></ul>
-      </section>
-      <aside>
-        <h2 class="pf-h3">How to read the result</h2>
-        <p>We compare the file contents. A new copyright year can change a file. A familiar label can also hide extra restrictions. Check the originals before making a decision.</p>
-        <details>
-          <summary>Which versions and files do we check?</summary>
-          <p>For GitHub we compare the license GitHub detects on the latest published release with the one on the default branch. For npm we check the root license inside the selected package archive and the preceding stable version by version number. Without a version we use the latest tag. No package code runs.</p>
-          <p>Labels come from matching the full text against a small set of templates including MIT, MITNC and Apache 2.0. A missing, ambiguous or unfamiliar file needs review. Other files, subprojects and dependencies can have their own terms. This comparison is for research and isn’t legal advice.</p>
-        </details>
-        <p><a href="/research/license-changes">Why we built this checker</a> · <a href="/open-source-ready#deps">Check your own dependencies</a></p>
-      </aside>
     </div>
-  </div>
-<template id="version">
-  <section class="file">
-    <h3></h3>
-    <p class="ref"></p>
-    <strong></strong>
-    <p class="declared"></p>
-    <a class="original" rel="noopener noreferrer"></a>
-    <details>
-      <summary>File excerpt and fingerprint</summary>
-      <pre></pre>
-      <p>SHA-256</p>
-      <code></code>
-    </details>
+    <aside class="pf-hero-side examples">
+      <h2 class="pf-h3">Examples</h2>
+      <a class="pf-brick p4" href="?q=amikai%2Fopenings-mcp">
+        <b>GitHub release vs. main →</b>
+        <span>amikai/openings-mcp</span>
+      </a>
+      <a class="pf-brick p2" href="?q=%40gracefullight%2Fjson-adapter%403.9.0">
+        <b>Two npm versions →</b>
+        <span>@gracefullight/json-adapter@3.9.0</span>
+      </a>
+    </aside>
   </section>
-</template>
+  <section id="comparison" aria-labelledby="assessment" tabindex="-1" hidden>
+    <div class="wrap pf-section">
+      <div class="pf-head-row">
+        <div><p class="pf-sub" id="subject"></p><h2 class="pf-h2" id="assessment"></h2></div>
+        <button class="key key-sm key-milk" id="copy" type="button">Copy link</button>
+      </div>
+      <div id="files" class="pf-grid pf-grid-wide"></div>
+      <p class="pf-note" id="checked"></p>
+      <ul id="notes"></ul>
+    </div>
+  </section>
+  <section class="pf-band">
+    <div class="wrap pf-section">
+      <h2 class="pf-h2">Reading the results</h2>
+      <div class="pf-writeup">
+        <p class="lede">A file change could be a new date or a new restriction. Read the original files before relying on a label.</p>
+        <details>
+          <summary>Versions, files and limits</summary>
+          <p>We compare the licenses GitHub detects on the latest published release and the default branch. For npm, we read the root license from the selected version and the previous stable version in numerical order. We default to the latest tag. No package code runs.</p>
+          <p>We match full text against templates including MIT, MITNC and Apache 2.0. Missing or unfamiliar files need review. Subprojects and dependencies may have separate terms. These results are for research only.</p>
+        </details>
+        <div class="pf-chips">
+          <a class="key key-sm" href="/research/license-changes">26 mislabeled npm releases</a>
+          <a class="key key-sm key-milk" href="/open-source-ready#deps">Check your dependencies</a>
+        </div>
+      </div>
+    </div>
+  </section>
+  <template id="version">
+    <section class="file pf-panel">
+      <h3 class="pf-h3"></h3>
+      <p class="ref pf-note"></p>
+      <div class="pf-brick p4">
+        <strong></strong>
+        <p class="declared"></p>
+      </div>
+      <a class="original" rel="noopener noreferrer"></a>
+      <details>
+        <summary>File excerpt and fingerprint</summary>
+        <pre class="pf-code"></pre>
+        <p>SHA-256</p>
+        <code></code>
+      </details>
+    </section>
+  </template>
 <script>
   import type { LicenseComparison } from '../../lib/licenseCheck';
   import { licenseTarget } from '../../lib/licenseTarget';
@@ -84,6 +97,7 @@ const input = (Astro.url.searchParams.get('q') || '').trim().slice(0, 300);
       if (!version) continue;
       const el = (($('version') as HTMLTemplateElement).content.firstElementChild!).cloneNode(true) as HTMLElement;
       const before = version === data.before;
+      if (!before) el.querySelector('.pf-brick')!.classList.replace('p4', 'p2');
       el.querySelector('h3')!.textContent = git ? (before ? 'Published release' : 'Default branch') : (before ? 'Previous version' : 'Selected version');
       el.querySelector('.ref')!.textContent = [version.reference, version.revision?.slice(0,8), version.date && date(version.date)].filter(Boolean).join(' · ');
       el.querySelector('strong')!.textContent = version.label;
@@ -131,8 +145,8 @@ const input = (Astro.url.searchParams.get('q') || '').trim().slice(0, 300);
         status.textContent = result.error || 'No result. Please try later.';
         return;
       }
-      show(result);
       status.textContent = '';
+      show(result);
     } catch (error) {
       if (!controller.signal.aborted) status.textContent = error instanceof Error && 'status' in error ? error.message : 'The checker couldn’t reach the source. Please try again.';
     } finally {
@@ -150,36 +164,32 @@ const input = (Astro.url.searchParams.get('q') || '').trim().slice(0, 300);
 </script>
 </Platform>
 <style>
-  .license-page{width:min(100%,960px);margin:0 auto;padding:clamp(36px,6vw,76px) 0}
-  header{text-align:center}
-  header .pf-title{font-size:clamp(2.8rem,6vw,5rem)}
-  header p{max-width:54ch;margin:18px auto 32px;color:var(--ink-2);font-size:clamp(1.08rem,2vw,1.35rem);text-wrap:balance}
-  form{background:var(--card);padding:clamp(17px,3vw,30px);border-radius:var(--r);box-shadow:0 1px 0 1px var(--line)}
-  label,summary{font-weight:700}
-  form div,.examples,.result-head{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
-  form div{margin:12px 0}
-  input{font:500 1.1rem var(--text);border:1.5px solid var(--ink-3);border-radius:10px;height:56px;padding:0 14px;flex:1;min-width:0;color:var(--ink)}
-  button:disabled{cursor:wait;opacity:.7}
-  #hint,.examples,#checked{font-size:.92rem;color:var(--ink-2)}
-  .examples{gap:6px 18px;margin:17px 0 0;overflow-wrap:anywhere}
-  a{text-underline-offset:3px}
-  #state:not(:empty){background:var(--milk-2);padding:16px;border-left:4px solid var(--marigold);margin-top:22px}
-  #comparison,aside{margin-top:44px;border-top:1px solid var(--ink);padding-top:24px;overflow-wrap:anywhere}
-  #comparison:focus{outline:none}
-  #subject{font-weight:700;color:var(--ink-2);margin-bottom:8px}
-  .result-head{justify-content:space-between;gap:18px}
-  #files{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;margin:26px 0 14px;align-items:start}
-  .file{background:white;border-radius:14px;border-top:6px solid var(--sky);padding:22px;min-width:0;display:grid;gap:8px}
-  .file:last-child{border-color:var(--marigold)}
-  .file h3{font-size:1.04rem}
-  .file strong{font:800 2rem/1.15 var(--display);margin-top:12px}
-  .ref,.declared,pre,code{font: .855rem/1.55 ui-monospace,monospace;color:var(--ink-2);white-space:pre-wrap;overflow-wrap:anywhere}
-  .file>*{min-width:0}
-  pre{max-height:280px;overflow:auto}
-  details{border-top:1px solid var(--line);margin-top:12px;padding-top:12px;font-size:1rem}
-  summary{cursor:pointer}
-  aside{display:grid;gap:14px}
-  aside details p{margin-top:10px}
-  #notes{margin:14px 0;padding-left:21px}
-  @media(max-width:620px){form div{display:grid}form button{width:100%}input{width:100%;font-size:1rem}.examples{display:grid;justify-items:start}}
+  form.field { gap: 12px; min-width: 0; }
+  .pf-search input { font-size: 1rem; }
+  .examples { display: grid; gap: 12px; overflow-wrap: anywhere; }
+  .examples span { font-size: 0.9375rem; }
+  button:disabled { cursor: wait; opacity: 0.7; }
+  #state:empty, #notes:empty { display: none; }
+  #state { background: var(--milk-2); border-radius: var(--r); padding: 16px; }
+  #comparison { overflow-wrap: anywhere; }
+  #comparison .pf-section { padding-top: 0; }
+  #comparison:focus { outline: none; }
+  #subject { margin-bottom: 8px; }
+  #files { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; }
+  .file > * { min-width: 0; }
+  .file .ref { margin-top: -10px; }
+  .file strong { font: 800 clamp(1.85rem, 3.4vw, 2.5rem)/1 var(--display); letter-spacing: -0.03em; }
+  .file .declared { font-size: 0.9375rem; }
+  .file a { font-weight: 700; justify-self: start; text-underline-offset: 0.18em; }
+  .file details { border-top: 1px solid var(--line); padding-top: 12px; font-size: 1rem; }
+  .file pre { max-height: 280px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .file code { font-size: 0.875rem; }
+  summary { cursor: pointer; font-weight: 700; }
+  .pf-writeup details p { margin-top: 12px; }
+  #notes { margin: 0; padding-left: 22px; }
+  @media (max-width: 600px) {
+    .pf-hero { gap: 28px; }
+    .pf-search input, .pf-search .key { flex-basis: 100%; }
+    .pf-search input { padding-inline: 14px; }
+  }
 </style>

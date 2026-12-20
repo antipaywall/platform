@@ -21,7 +21,7 @@ const tableURL = t => t.source + '#:~:text=' + encodeURIComponent(t.heading);
 const hasTools = t => t?.hardware_software_field === 'Present';
 const status = m => hasTools(tableFor(m)) ? 'Tools named' : tableFor(m) ? 'Tools not listed' : 'No matching table';
 const pct = r => (100 * Number(r.loader_code_combined) / Number(r.loader_total)).toFixed(5);
-const names = xs => xs.map(m => `<a class="chip" href="${modelHref(m)}">${esc(m.model)} ${icon('chev')}</a>`).join('');
+const names = xs => xs.map(m => `<a class="chip model-chip" href="${modelHref(m)}">${esc(m.model)} ${icon('chev')}</a>`).join('');
 const dual = models.filter(m => joint.includes(m.model));
 const baseline = logs.filter(r => r.method_folder === 'base');
 const sample = baseline.find(r => r.size_label === '800M');
@@ -43,7 +43,7 @@ function showReport(step) {
   $('showReport').setAttribute('aria-label', 'Source details for ' + name);
   $('position').innerHTML = `${currentReport+1} / ${archive.length}<span class="sr">, ${esc(name)}, page ${report.section_2_3_page}</span>`;
   if (step && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const leaf = document.querySelector('.leaf');
+    const leaf = document.querySelector('#reports .leaf');
     leaf.getAnimations().forEach(a => a.cancel());
     leaf.animate([{translate: (step*7)+'px 3px',rotate:(step*1.2)+'deg',opacity:.8},
                   {translate:'0 0',rotate:'0deg',opacity:1}], {duration:220,easing:'ease-out'});
@@ -51,7 +51,7 @@ function showReport(step) {
 }
 $('prevReport').onclick = () => showReport(-1);
 $('nextReport').onclick = () => showReport(1);
-document.querySelector('.pager').addEventListener('keydown',e=>{
+document.querySelector('#reports .pager').addEventListener('keydown',e=>{
   if (['ArrowLeft','ArrowRight'].includes(e.key)) {
     e.preventDefault();
     showReport(e.key==='ArrowLeft' ? -1 : 1);
@@ -63,9 +63,9 @@ $('matches').innerHTML = names(dual);
 
 function indexOfRecords(id, records, placeholder, filters, renderRow, csvIndex) {
   const container = $(id+'-index');
-  const select = ({label, values}) => `<select aria-label="${label}">
+  const select = ({label, values}) => `<select class="pf-select" aria-label="${label}">
     <option value="">${label}</option>${values.map(x => `<option>${esc(x)}</option>`).join('')}</select>`;
-  container.innerHTML = `<div class="filters"><input type="search" placeholder="${placeholder}" aria-label="${placeholder}">
+  container.innerHTML = `<div class="record-filters"><input type="search" placeholder="${placeholder}" aria-label="${placeholder}">
     ${filters.map(select).join('')}</div>
     <div class="counts"><span role="status"></span><button type="button">Clear filters</button>${csvLink(csvIndex,'Full CSV')}</div>
     <div class="list"></div>`;
@@ -191,7 +191,7 @@ function claim(key) {
        ${tables.map((t,i)=>dataRow('#table/'+(i+1),t.Claude_names,hasTools(t)?t.frameworks:'Field omitted')).join('')}${csvLink(2)}`],
     mix:['15.1% of prepared batches','This AE Studio study with Anthropic used an 800-million-parameter research model. A batch is a group of training examples. This figure counts those prepared from code. Individual experiments can use only part of that mix.',
        `${bar(sample)}<h3>Using the training log</h3>${calculation(sample)}
-        <p>All three 800M baselines give the same counts.</p><div class="chips">${baseline.filter(r=>r.size_label==='800M').map(r=>`<a class="chip" href="#record/${r.record}">Record ${r.record} ${icon('chev')}</a>`).join('')}</div>
+        <p>All three 800M baselines give the same counts.</p><div class="chips">${baseline.filter(r=>r.size_label==='800M').map(r=>`<a class="chip model-chip" href="#record/${r.record}">Record ${r.record} ${icon('chev')}</a>`).join('')}</div>
         <h3>Using the research paper</h3><p>${ref('Table 2','Table 2')} gives 2.4 billion non-Lisp code tokens plus 40 million Lisp tokens, or approximately 2.44 billion code tokens. The paper rounds these numbers. ${ref('The Stack','The Stack')} targeted permissively licensed code. We did not audit each file’s license.</p>
         <h3>Using the settings</h3><p>Code makes up 15% of the main collection and 25% of a second collection one hundredth its size. ${ref('Config','See settings')}</p><code>(0.15 + 0.01 × 0.25) ÷ 1.01 ≈ 15.099%</code>
         <p>${ref('Anthropic study note','Anthropic’s research note')} says the method had yet to be used on production models when the study was published.</p>`],
@@ -297,6 +297,6 @@ $('copy').onclick=async ()=>{
     $('feedback').textContent=value;
   }
 };
-document.documentElement.classList.remove('no-js');
+document.querySelector('.investigation').classList.add('interactive');
 window.addEventListener('hashchange',render);
 render();
