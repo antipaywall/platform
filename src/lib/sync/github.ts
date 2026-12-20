@@ -1,4 +1,4 @@
-// Talking to GitHub for the sync: what to search for, reading repos 50 at a time, and stopping
+// Talking to GitHub for the sync: what to search for, reading repos in batches, and stopping
 // cleanly before the rate limit runs out so the next run picks up where this one stopped.
 
 import type { RepoFacts } from './filter';
@@ -44,28 +44,43 @@ const REPO_FIELDS = `
   issues(states: OPEN) { totalCount }
   helpWanted: issues(states: OPEN, labels: ["help wanted"]) { totalCount }
   goodFirst: issues(states: OPEN, labels: ["good first issue"]) { totalCount }
-  latestRelease { tagName publishedAt }
+  latestRelease { tagName publishedAt }`;
+
+// These nested connections are expensive. Fetch them only after the catalog is saved.
+const HELP_FIELDS = `
   helpIssues: issues(states: OPEN, labels: ["help wanted", "good first issue"], first: 10, orderBy: { field: UPDATED_AT, direction: DESC }) {
     nodes { number title url comments { totalCount } updatedAt labels(first: 5) { nodes { name } } }
   }`;
 
 const gqlString = (s: string) => JSON.stringify(s);
 
-/** Reads up to 50 repos in one GraphQL request. Repos that no longer exist are left out. */
+type RepoBatch = {
+  repos: RepoFacts[];
+  issues: Map<string, HelpIssue[]>;
+  failed: string[];
+  missing: string[];
+};
+
+function emptyBatch(): RepoBatch {
+  return { repos: [], issues: new Map(), failed: [], missing: [] };
+}
+
+/** A null or omitted result alone cannot establish that a repository is gone. */
 export async function fetchRepoBatch(
   names: string[],
   token: string,
   budget: GithubBudget,
   f: typeof fetch = fetch,
-): Promise<{ repos: RepoFacts[]; issues: Map<string, HelpIssue[]> }> {
+  includeIssues = true,
+): Promise<RepoBatch> {
   if (names.length > 50) throw new Error('A batch holds at most 50 repos');
   budget.check();
   const parts = names.map((n, i) => {
     const [owner, name] = n.split('/');
-    return `r${i}: repository(owner: ${gqlString(owner)}, name: ${gqlString(name)}) { ${REPO_FIELDS} }`;
+    return `r${i}: repository(owner: ${gqlString(owner)}, name: ${gqlString(name)}) { ${REPO_FIELDS} ${includeIssues ? HELP_FIELDS : ''} }`;
   });
   const res = await f('https://api.github.com/graphql', {
-    method: 'POST',
+    method: 'POST', signal: AbortSignal.timeout(30_000),
     headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json', 'user-agent': 'antipaywall-sync' },
     body: JSON.stringify({ query: `query { ${parts.join('\n')} }` }),
   });
@@ -73,13 +88,33 @@ export async function fetchRepoBatch(
   if (res.status === 403 || res.status === 429) throw new RateLimited(`GitHub answered ${res.status}`);
   if (res.status >= 500) throw new GithubServerError(`GitHub GraphQL answered ${res.status}`);
   if (!res.ok) throw new Error(`GitHub GraphQL answered ${res.status}`);
-  const body = (await res.json()) as { data?: Record<string, any> | null; errors?: { message?: string }[] };
-  // An answer with errors and no data is a failure, not "none of these repos exist".
-  if (!body.data && body.errors?.length) throw new Error(`GitHub GraphQL: ${body.errors.map((e) => e.message).join('; ')}`);
-  const repos: RepoFacts[] = [];
-  const issues = new Map<string, HelpIssue[]>();
-  for (const r of Object.values(body.data ?? {})) {
-    if (!r || typeof r.databaseId !== 'number') continue;
+  const body = (await res.json()) as {
+    data?: Record<string, any> | null;
+    errors?: { type?: string; path?: (string | number)[]; message?: string }[];
+  };
+  const errors = body.errors ?? [];
+  if (errors.some((e) => e.type === 'RATE_LIMITED' || /rate limit/i.test(e.message ?? ''))) {
+    throw new RateLimited('GraphQL rate limit');
+  }
+  // Unscoped errors make the entire response unreliable. For scoped errors keep healthy siblings.
+  if (!body.data || errors.some((e) => !e.path?.length)) {
+    throw new Error(`GitHub GraphQL: ${errors.map((e) => e.message).join('; ') || 'missing data'}`);
+  }
+  const result = emptyBatch();
+  const { repos, issues } = result;
+  for (const [i, name] of names.entries()) {
+    const alias = 'r' + i;
+    const r = body.data[alias];
+    const problems = errors.filter((e) => e.path?.[0] === alias);
+    if (r === null && problems.length === 1 && problems[0].type === 'NOT_FOUND' && problems[0].path?.length === 1) {
+      result.missing.push(name);
+      continue;
+    }
+    if (problems.length || !r || typeof r.databaseId !== 'number' || !r.nameWithOwner ||
+        !r.url || !r.createdAt || (!includeIssues && !validMetadata(r))) {
+      result.failed.push(name);
+      continue;
+    }
     repos.push({
       githubId: r.databaseId,
       fullName: String(r.nameWithOwner),
@@ -101,6 +136,7 @@ export async function fetchRepoBatch(
       latestReleaseTag: r.latestRelease?.tagName ?? null,
       latestReleaseAt: r.latestRelease?.publishedAt ?? null,
     });
+    if (!includeIssues || !Array.isArray(r.helpIssues?.nodes)) continue;
     issues.set(
       String(r.nameWithOwner),
       (r.helpIssues?.nodes ?? [])
@@ -111,7 +147,17 @@ export async function fetchRepoBatch(
         })),
     );
   }
-  return { repos, issues };
+  return result;
+}
+
+// Never let an incomplete answer synthesize a missing license, zero stars or empty issue list.
+function validMetadata(r: Record<string, any>): boolean {
+  return Object.hasOwn(r, 'licenseInfo') &&
+    (r.licenseInfo === null || typeof r.licenseInfo?.name === 'string') &&
+    typeof r.isArchived === 'boolean' && typeof r.isFork === 'boolean' &&
+    Number.isFinite(r.stargazerCount) && Number.isFinite(r.forkCount) &&
+    Array.isArray(r.repositoryTopics?.nodes) && Object.hasOwn(r, 'latestRelease') &&
+    Object.hasOwn(r, 'pushedAt') && [r.issues, r.helpWanted, r.goodFirst].every((v) => Number.isFinite(v?.totalCount));
 }
 
 const YEAR_MS = 365 * 24 * 3600 * 1000;
@@ -154,7 +200,7 @@ export function factsFromSearchItem(i: SearchItem): RepoFacts | null {
 /**
  * Reads repos in batches, tolerating GitHub timing out on a heavy query: a failed batch is tried
  * once more, then split in half, down to single repos. A single repo that still fails is left out
- * of this run and named in `failed`. Running out of allowance still stops everything.
+ * of this run and named in `failed`. On exhaustion, preserve completed reads and return the deferred names.
  */
 export async function fetchReposResilient(
   names: string[],
@@ -162,17 +208,30 @@ export async function fetchReposResilient(
   budget: GithubBudget,
   f: typeof fetch = fetch,
   pauseMs = 3000,
-): Promise<{ repos: RepoFacts[]; issues: Map<string, HelpIssue[]>; failed: string[] }> {
-  const out = { repos: [] as RepoFacts[], issues: new Map<string, HelpIssue[]>(), failed: [] as string[] };
+  options: { includeIssues?: boolean; deadline?: number } = {},
+): Promise<RepoBatch & { deferred: string[]; stopped?: string }> {
+  const out: RepoBatch & { deferred: string[]; stopped?: string } = { ...emptyBatch(), deferred: [] };
   const run = async (part: string[]): Promise<void> => {
     for (let attempt = 0; attempt < 2; attempt++) {
+      if (out.stopped || Date.now() >= (options.deadline ?? Infinity)) {
+        out.stopped ??= 'time limit';
+        out.deferred.push(...part);
+        return;
+      }
       try {
-        const got = await fetchRepoBatch(part, token, budget, f);
+        const got = await fetchRepoBatch(part, token, budget, f, options.includeIssues);
+        out.failed.push(...got.failed);
+        out.missing.push(...got.missing);
         out.repos.push(...got.repos);
         for (const [k, v] of got.issues) out.issues.set(k, v);
         return;
       } catch (e) {
-        if (!(e instanceof GithubServerError)) throw e;
+        if (e instanceof RateLimited) {
+          out.stopped = 'rate limit';
+          out.deferred.push(...part);
+          return;
+        }
+        if (!(e instanceof GithubServerError) && !(e instanceof Error && e.name === 'TimeoutError')) throw e;
         if (pauseMs) await new Promise((r) => setTimeout(r, pauseMs));
       }
     }

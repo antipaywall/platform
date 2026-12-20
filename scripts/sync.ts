@@ -1,6 +1,5 @@
-// The daily sync: copies the catalog into the database, finds each paid product's open-source
-// alternatives on GitHub, reads their details 50 at a time, keeps their help-wanted issues and
-// a sampled star history, and records what it did in sync_log.
+// Keep listed projects fresh first. Search for additions in the remaining budget, then
+// update optional help issues and contributor counts.
 //
 // Anyone can run it against their own Supabase:
 //   SUPABASE_URL=… SUPABASE_SECRET_KEY=… GITHUB_TOKEN=… pnpm sync
@@ -9,13 +8,8 @@
 //                                 searches nothing, removes nothing, unlists nothing)
 //   pnpm sync --only-new         (searches only for products with no free alternatives linked yet,
 //                                 such as ones just added to the catalog; every other product keeps its links)
-//   SYNC_SEARCH_MINUTES=45       (how long searching may take; products not reached in time keep
-//                                 their links and go first next run. Default 45, so the daily job
-//                                 fits GitHub's 60-minute limit however big the catalog gets)
-// Production runs it daily in GitHub Actions (.github/workflows/sync.yml).
-//
-// It never spends GitHub's whole allowance: when only a reserve is left it stops, records
-// "rate limit", and the next run carries on.
+//   SYNC_SEARCH_MINUTES=25       (search time, capped to leave room for writes)
+// Production runs daily in GitHub Actions. No production connection is needed for the tests.
 
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { loadCatalog, type Product } from '../src/lib/catalog';
@@ -24,14 +18,16 @@ import { factsFromSearchItem, fetchReposResilient, GithubBudget, isIndexable, Ra
 import { linkSource, type FoundBy } from '../src/lib/sync/link';
 import { parseIdeaFile } from '../src/lib/ideaFile';
 import { applyIdeaFile } from '../src/lib/ideasSync';
-import { dedupeLinks, fetchAllRows, relinkable, searchOrder, toUnlist } from '../src/lib/sync/plan';
+import { refreshMetadata, linksToPrune, rotate } from '../src/lib/sync/refresh';
+import { dedupeLinks, fetchAllRows, relinkable, searchOrder } from '../src/lib/sync/plan';
 
 const DRY = process.argv.includes('--dry-run');
 /** Only the hand-made links: no searches, and every product keeps the links it has. */
 const LINKS_ONLY = process.argv.includes('--links-only');
 /** Search only for products that have no links yet. */
 const ONLY_NEW = process.argv.includes('--only-new');
-const SEARCH_MS = Math.max(1, Number(process.env.SYNC_SEARCH_MINUTES ?? 45)) * 60 * 1000;
+const MINUTE = 60 * 1000;
+const SEARCH_MS = Math.max(1, Number(process.env.SYNC_SEARCH_MINUTES) || 25) * MINUTE;
 const TOKEN = process.env.GITHUB_TOKEN ?? '';
 const SEARCH_PER_QUERY = 50;
 /** At most this many projects per paid product, most-starred first. */
@@ -47,7 +43,7 @@ const headers = (accept = 'application/vnd.github+json') => ({ accept, authoriza
 
 async function gh(url: string, accept?: string, budget = core): Promise<Response> {
   budget.check();
-  const res = await fetch(url, { headers: headers(accept) });
+  const res = await fetch(url, { headers: headers(accept), signal: AbortSignal.timeout(30_000) });
   budget.update(res.headers);
   if (res.status === 403 || res.status === 429) {
     if (res.headers.get('x-ratelimit-remaining') === '0' || res.status === 429) throw new RateLimited(`GitHub answered ${res.status}`);
@@ -83,23 +79,26 @@ async function findCandidates(products: Product[], deadline = Infinity): Promise
   const runSearch = async (q: string): Promise<string[] | null> => {
     const known = answered.get(q);
     if (known) return known;
+    if (Date.now() >= deadline) return null;
     const res = await gh(`https://api.github.com/search/repositories?q=${encodeURIComponent(q)}&sort=stars&order=desc&per_page=${SEARCH_PER_QUERY}`, undefined, search);
     await sleep(2200); // 30 searches a minute
     if (!res.ok) return null;
-    const body = (await res.json()) as { items?: SearchItem[] };
+    const body = (await res.json()) as { items?: SearchItem[]; incomplete_results?: boolean };
+    if (body.incomplete_results || !Array.isArray(body.items)) return null;
     const names: string[] = [];
     for (const item of body.items ?? []) {
       const f = factsFromSearchItem(item);
-      if (!f) continue;
+      if (!f) return null;
       seen.set(f.fullName.toLowerCase(), f);
       names.push(f.fullName);
     }
     answered.set(q, names);
     return names;
   };
+  for (const name of (await runSearch('topic:antipaywall archived:false fork:false')) ?? []) tagged.add(name);
   for (const p of products) {
     // Out of time: this product isn't searched, so it keeps the links it has.
-    if (Date.now() > deadline) { failed.add(p.slug); continue; }
+    if (Date.now() >= deadline) break;
     const byRepo = new Map<string, Set<FoundBy>>();
     for (const q of searchQueries(p)) {
       const how: FoundBy = q.startsWith(`topic:${p.slug}-alternative`) ? 'tag' : q.startsWith('topic:') ? 'topic' : 'search';
@@ -114,7 +113,6 @@ async function findCandidates(products: Product[], deadline = Infinity): Promise
     found.set(p.slug, byRepo);
     console.log(`${p.slug}: ${byRepo.size} candidates`);
   }
-  for (const name of (await runSearch('topic:antipaywall archived:false fork:false')) ?? []) tagged.add(name);
   found.set('', new Map([...tagged].map((n) => [n, new Set<FoundBy>(['tag'])])));
   return { found, failed, seen };
 }
@@ -141,10 +139,103 @@ async function contributorsOf(fullName: string): Promise<number | null> {
   return Array.isArray(body) ? body.length : null;
 }
 
+async function saveProjects(db: SupabaseClient, listed: Map<string, RepoFacts>, rejected: { r: RepoFacts; reason: string }[], now: Date) {
+  // Projects: listed ones and turned-away ones (with the reason), keyed by GitHub id.
+  const rowOf = (r: RepoFacts, ok: boolean, reason: string | null) => ({
+    github_id: r.githubId, full_name: r.fullName, owner: r.fullName.split('/')[0], name: r.fullName.split('/')[1], url: r.url,
+    description: r.description, homepage: r.homepage, topics: r.topics, license_spdx: r.licenseSpdx, license_name: r.licenseName,
+    stars: r.stars, forks: r.forks, open_issues: r.openIssues, help_wanted: r.helpWanted, good_first: r.goodFirst,
+    archived: r.archived, pushed_at: r.pushedAt, created_on_github: r.createdAt, latest_release_tag: r.latestReleaseTag,
+    latest_release_at: r.latestReleaseAt, synced_at: now.toISOString(), listed: ok, reject_reason: reason,
+  });
+  const rows = [...[...listed.values()].map((r) => rowOf(r, true, null)), ...rejected.map(({ r, reason }) => rowOf(r, false, reason))];
+  const ids = new Map<string, string>();
+  for (let i = 0; i < rows.length; i += 200) {
+    const batch = rows.slice(i, i + 200);
+    // An owner can delete a repository and make a new one with the same name. The old row, with
+    // the old GitHub id, still holds the name; it is renamed out of the way and unlisted, so one
+    // replaced repository can never stop the whole run.
+    const held = must(await db.from('projects').select('id, github_id, full_name').in('full_name', batch.map((r) => r.full_name)), 'projects read') as { id: string; github_id: number; full_name: string }[];
+    const idByName = new Map(batch.map((r) => [r.full_name.toLowerCase(), r.github_id]));
+    for (const old of held) {
+      if (idByName.get(old.full_name.toLowerCase()) === old.github_id) continue;
+      must(await db.from('projects').update({ full_name: `${old.full_name}~replaced-${old.github_id}`, listed: false, reject_reason: 'gone' }).eq('id', old.id), 'projects rename');
+    }
+    let saved: { id: string; full_name: string }[];
+    const together = await db.from('projects').upsert(batch, { onConflict: 'github_id' }).select('id, full_name');
+    if (!together.error) saved = together.data ?? [];
+    else {
+      // One row the batch could not save (a name still held another way, say) is skipped and
+      // reported; the rest of the run goes on.
+      saved = [];
+      for (const row of batch) {
+        const one = await db.from('projects').upsert(row, { onConflict: 'github_id' }).select('id, full_name');
+        if (one.error) console.warn(`  skipped ${row.full_name}: ${one.error.message}`);
+        else saved.push(...(one.data ?? []));
+      }
+    }
+    for (const s of saved as { id: string; full_name: string }[]) ids.set(s.full_name.toLowerCase(), s.id);
+  }
 
-async function main() {
+  const day = now.toISOString().slice(0, 10);
+  const snapshots = [...listed.values()].filter((r) => ids.has(r.fullName.toLowerCase())).map((r) => ({ project_id: ids.get(r.fullName.toLowerCase())!, day, stars: r.stars, forks: r.forks }));
+  for (let i = 0; i < snapshots.length; i += 500) must(await db.from('project_snapshots').upsert(snapshots.slice(i, i + 500), { onConflict: 'project_id,day' }), 'snapshots');
+
+  return ids;
+}
+
+/** Save known issue counts in metadata first. Hydrate an issue list only for a project
+ * with open tasks. On a partial answer, preserve its current rows, including on retries. */
+async function refreshIssues(
+  db: SupabaseClient, projects: Map<string, RepoFacts>, ids: Map<string, string>, deadline: number,
+) {
+  if (Date.now() >= deadline) return 'help details deferred for time';
+  const names: string[] = [];
+  const complete = new Map<string, HelpIssue[]>();
+  for (const [key, r] of projects) {
+    if (r.helpWanted || r.goodFirst) names.push(r.fullName);
+    else complete.set(ids.get(key)!, []);
+  }
+  // Rotate which projects get the first chance if the details budget runs out.
+  const order = rotate(names.sort(), Math.floor(Date.now() / DAY));
+  const read = await fetchReposResilient(order, TOKEN, graph, fetch, 3000, { deadline });
+  for (const r of read.repos) {
+    const key = r.fullName.toLowerCase();
+    const list = read.issues.get(r.fullName);
+    if (projects.get(key)?.githubId === r.githubId && list) complete.set(ids.get(key)!, list);
+  }
+  // Upsert before removing old rows. No DELETE per project unless an issue actually disappeared.
+  const previous = await fetchAllRows<{ project_id: string; number: number }>((a, b) => db
+    .from('help_issues').select('project_id, number').order('project_id').order('number').range(a, b));
+  const rows = [...complete].flatMap(([project_id, list]) => list.map((i) => ({
+    project_id, number: i.number, title: i.title, url: i.url, labels: i.labels, comments: i.comments, updated_at: i.updatedAt,
+  })));
+  for (let i = 0; i < rows.length; i += 250) {
+    must(await db.from('help_issues').upsert(rows.slice(i, i + 250), { onConflict: 'project_id,number' }), 'issues');
+  }
+  const obsolete = new Map<string, number[]>();
+  for (const { project_id, number } of previous) {
+    const current = complete.get(project_id);
+    if (!current || current.some((i) => i.number === number)) continue;
+    const list = obsolete.get(project_id) ?? [];
+    list.push(number);
+    obsolete.set(project_id, list);
+  }
+  for (const [id, numbers] of obsolete) {
+    if (Date.now() >= deadline + 2 * MINUTE) return 'help cleanup deferred for time';
+    must(await db.from('help_issues').delete().eq('project_id', id).in('number', numbers), 'issues prune');
+  }
+  return `${complete.size}/${projects.size} issue lists current${read.stopped ? ' (' + read.stopped + ')' : ''}`;
+}
+
+export async function runSync() {
   if (!TOKEN) throw new Error('GITHUB_TOKEN is required');
   const now = new Date();
+  // The workflow has one hour. Leave room after every network phase for persistence.
+  const searchUntil = now.getTime() + 35 * MINUTE;
+  const readUntil = now.getTime() + 41 * MINUTE;
+  const issuesUntil = now.getTime() + 49 * MINUTE;
+  const contributorsUntil = now.getTime() + 54 * MINUTE;
   const catalog = loadCatalog();
   const db = DRY ? null : createClient(process.env.SUPABASE_URL ?? '', process.env.SUPABASE_SECRET_KEY ?? '', { auth: { persistSession: false } });
   if (!DRY && (!process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY)) throw new Error('SUPABASE_URL and SUPABASE_SECRET_KEY are required (or pass --dry-run)');
@@ -152,64 +243,86 @@ async function main() {
   const run = db ? must(await db.from('sync_log').insert({ kind: 'github' }).select('id').single(), 'sync_log') : null;
   const finish = async (ok: boolean, note: string) => {
     console.log(`${ok ? 'Finished' : 'Stopped'}: ${note}`);
-    if (db && run) await db.from('sync_log').update({ finished_at: new Date().toISOString(), ok, note }).eq('id', run.id);
+    if (db && run) must(await db.from('sync_log').update({ finished_at: new Date().toISOString(), ok, note }).eq('id', run.id), 'finish log');
   };
 
   try {
     if (db) await upsertCatalog(db, catalog.products, catalog.topics);
 
+    const manual = catalog.links.filter((l) => l.action === 'add');
+    // A completed batch writes its own checkpoint. A rate limit or interrupted Actions
+    // runner leaves previously saved chunks intact, and deferred rows retain their old dates.
+    const existing = db && !LINKS_ONLY
+      ? await fetchAllRows<{ full_name: string }>((a, b) => db.from('projects').select('full_name')
+          .eq('listed', true).order('synced_at').order('full_name').range(a, b))
+      : [];
+    const listed = new Map<string, RepoFacts>();
+    const ids = new Map<string, string>();
+    let unlisted = 0;
+    let rejectedCount = 0;
+    let unresolved = 0;
+    const save = async (facts: RepoFacts[], missing: string[]) => {
+      const accepted = new Map<string, RepoFacts>();
+      const rejected: { r: RepoFacts; reason: string }[] = [];
+      for (const r of facts) {
+        const verdict = passesFilter(r, catalog.blocklist, now);
+        if (verdict.ok) accepted.set(r.fullName.toLowerCase(), r);
+        else rejected.push({ r, reason: verdict.reason });
+      }
+      rejectedCount += rejected.length;
+      if (db) {
+        const written = await saveProjects(db, accepted, LINKS_ONLY ? [] : rejected, new Date());
+        for (const [name, id] of written) ids.set(name, id);
+        unresolved += [...accepted.keys(), ...(LINKS_ONLY ? [] : rejected.map(({ r }) => r.fullName.toLowerCase()))]
+          .filter((name) => !written.has(name)).length;
+        // Only explicit repository-level NOT_FOUND answers enter this list. The exact
+        // full_name is safe here because initial reads use the stored spelling.
+        if (!LINKS_ONLY && missing.length) {
+          const removed = must(await db.from('projects').update({ listed: false, reject_reason: 'gone' })
+            .eq('listed', true).in('full_name', missing).select('id'), 'unlist');
+          unlisted += removed?.length ?? 0;
+        }
+      }
+      for (const [name, r] of accepted) if (!db || ids.has(name)) listed.set(name, r);
+    };
+    const first = [...existing.map((r) => r.full_name), ...manual.map((l) => l.project)];
+    const attempted = new Set(first.map((name) => name.toLowerCase()));
+    const refresh = async (names: string[], phase: string) => {
+      const result = await refreshMetadata(names, TOKEN, graph, readUntil, save);
+      unresolved += result.failed.length;
+      console.log(`${phase}: ${result.read} read, ${result.failed.length} unavailable, ${result.deferred} deferred`);
+      if (result.failed.length) console.warn(`Kept previous data for ${result.failed.slice(0, 10).join(', ')}`);
+      if (result.stopped) throw new Error(`${phase} ${result.stopped}: ${ids.size} saved, ${result.deferred} deferred`);
+    };
+    await refresh(first, 'Existing and curated projects');
+
     // With no searches, every product counts as "not searched", so none of its links are replaced.
     const { found, failed, seen } = LINKS_ONLY
       ? { found: new Map<string, Map<string, Set<FoundBy>>>(), failed: new Set(catalog.products.map((p) => p.slug)), seen: new Map<string, RepoFacts>() }
-      : await findCandidates(await productsToSearch(db, catalog.products), Date.now() + SEARCH_MS).then((r) => {
+      : await findCandidates(await productsToSearch(db, catalog.products), Math.min(searchUntil, Date.now() + SEARCH_MS)).then((r) => {
           // Products left out of this run (--only-new) keep their links too.
           for (const p of catalog.products) if (!r.found.has(p.slug)) r.failed.add(p.slug);
           return r;
         });
-    // Hand-made links from the catalog count as found, and so do every repo they name.
     const removed = new Set(catalog.links.filter((l) => l.action === 'remove').map((l) => `${l.product}|${l.project.toLowerCase()}`));
-    const manual = catalog.links.filter((l) => l.action === 'add');
 
     // Judge each search result on what the search already said: the junk filter, then whether it
     // really stands in for the product. Only repos that pass are read in full.
-    const names = new Set<string>(manual.map((l) => l.project));
+    const names = new Set<string>();
     const productBySlug = new Map(catalog.products.map((p) => [p.slug, p]));
     for (const [slug, byRepo] of found) {
       const p = productBySlug.get(slug);
       const ok = [...byRepo.entries()]
-        .map(([n, how]) => ({ n, how, f: seen.get(n.toLowerCase()) }))
+        .map(([n, how]) => ({ n, how, f: listed.get(n.toLowerCase()) ?? seen.get(n.toLowerCase()) }))
         .filter(({ f }) => f && passesFilter(f, catalog.blocklist, now).ok)
         .filter(({ f, how }) => !p || linkSource(f!, p, [...how]) !== null)
         .sort((a, b) => b.f!.stars - a.f!.stars)
         .slice(0, MAX_PER_PRODUCT);
-      for (const { n } of ok) names.add(n);
+      for (const { n } of ok) if (!attempted.has(n.toLowerCase())) names.add(n);
       // Keep only what passed, so links below are built from the same short list.
       found.set(slug, new Map(ok.map(({ n, how }) => [n, how])));
     }
-    // Every repo already listed is read again too, so one that was archived or deleted since gets unlisted.
-    const alreadyListed = db && !LINKS_ONLY
-      ? (await fetchAllRows<{ full_name: string }>((a, b) => db.from('projects').select('full_name').eq('listed', true).order('full_name').range(a, b))).map((r) => r.full_name)
-      : [];
-    for (const n of alreadyListed) names.add(n);
-    console.log(`${names.size} repos to read`);
-
-    const facts = new Map<string, RepoFacts>();
-    const issues = new Map<string, HelpIssue[]>();
-    const read = await fetchReposResilient([...names], TOKEN, graph);
-    for (const r of read.repos) facts.set(r.fullName.toLowerCase(), r);
-    for (const [k, v] of read.issues) issues.set(k.toLowerCase(), v);
-    if (read.failed.length) console.log(`GitHub couldn't answer for ${read.failed.length} repos; they're left as they were`);
-    // A repo GitHub failed to answer for this run is not "gone": it keeps its listing.
-    for (const n of read.failed) { const prev = seen.get(n.toLowerCase()); if (prev) facts.set(n.toLowerCase(), prev); }
-
-    const listed = new Map<string, RepoFacts>();
-    const rejected: { r: RepoFacts; reason: string }[] = [];
-    for (const r of facts.values()) {
-      const verdict = passesFilter(r, catalog.blocklist, now);
-      if (verdict.ok) listed.set(r.fullName.toLowerCase(), r);
-      else rejected.push({ r, reason: verdict.reason });
-    }
-    const gone = toUnlist(alreadyListed.map((n) => n.toLowerCase()), new Set(facts.keys()), new Set(listed.keys())).filter((n) => !facts.has(n) && !read.failed.some((f) => f.toLowerCase() === n));
+    await refresh([...names], 'New candidates');
 
     // product slug → [repo key, source]
     const links: { product: string; repo: string; source: 'topic' | 'search' | 'tag' | 'catalog'; score: number }[] = [];
@@ -223,46 +336,10 @@ async function main() {
       }
     }
     for (const l of manual) if (listed.has(l.project.toLowerCase())) links.push({ product: l.product, repo: l.project.toLowerCase(), source: 'catalog', score: 10 });
-    console.log(`${listed.size} listed, ${rejected.length} turned away, ${links.length} product links`);
+    console.log(`${listed.size} listed, ${rejectedCount} turned away, ${links.length} product links`);
 
-    if (!db) return finish(true, `dry run: ${listed.size} listed, ${rejected.length} turned away, ${links.length} links`);
-
-    // Projects: listed ones and turned-away ones (with the reason), keyed by GitHub id.
-    const rowOf = (r: RepoFacts, ok: boolean, reason: string | null) => ({
-      github_id: r.githubId, full_name: r.fullName, owner: r.fullName.split('/')[0], name: r.fullName.split('/')[1], url: r.url,
-      description: r.description, homepage: r.homepage, topics: r.topics, license_spdx: r.licenseSpdx, license_name: r.licenseName,
-      stars: r.stars, forks: r.forks, open_issues: r.openIssues, help_wanted: r.helpWanted, good_first: r.goodFirst,
-      archived: r.archived, pushed_at: r.pushedAt, created_on_github: r.createdAt, latest_release_tag: r.latestReleaseTag,
-      latest_release_at: r.latestReleaseAt, synced_at: now.toISOString(), listed: ok, reject_reason: reason,
-    });
-    const rows = [...[...listed.values()].map((r) => rowOf(r, true, null)), ...rejected.map(({ r, reason }) => rowOf(r, false, reason))];
-    const ids = new Map<string, string>();
-    for (let i = 0; i < rows.length; i += 200) {
-      const batch = rows.slice(i, i + 200);
-      // An owner can delete a repository and make a new one with the same name. The old row, with
-      // the old GitHub id, still holds the name; it is renamed out of the way and unlisted, so one
-      // replaced repository can never stop the whole run.
-      const held = must(await db.from('projects').select('id, github_id, full_name').in('full_name', batch.map((r) => r.full_name)), 'projects read') as { id: string; github_id: number; full_name: string }[];
-      const idByName = new Map(batch.map((r) => [r.full_name.toLowerCase(), r.github_id]));
-      for (const old of held) {
-        if (idByName.get(old.full_name.toLowerCase()) === old.github_id) continue;
-        must(await db.from('projects').update({ full_name: `${old.full_name}~replaced-${old.github_id}`, listed: false, reject_reason: 'gone' }).eq('id', old.id), 'projects rename');
-      }
-      let saved: { id: string; full_name: string }[];
-      const together = await db.from('projects').upsert(batch, { onConflict: 'github_id' }).select('id, full_name');
-      if (!together.error) saved = together.data ?? [];
-      else {
-        // One row the batch could not save (a name still held another way, say) is skipped and
-        // reported; the rest of the run goes on.
-        saved = [];
-        for (const row of batch) {
-          const one = await db.from('projects').upsert(row, { onConflict: 'github_id' }).select('id, full_name');
-          if (one.error) console.warn(`  skipped ${row.full_name}: ${one.error.message}`);
-          else saved.push(...(one.data ?? []));
-        }
-      }
-      for (const s of saved as { id: string; full_name: string }[]) ids.set(s.full_name.toLowerCase(), s.id);
-    }
+    if (!db && unresolved) throw new Error(`dry run: ${unresolved} unresolved`);
+    if (!db) return finish(true, `dry run: ${listed.size} listed, ${rejectedCount} turned away, ${links.length} links`);
 
     const products = must(await db.from('products').select('id, slug'), 'products read') as { id: string; slug: string }[];
     const productId = new Map(products.map((p) => [p.slug, p.id]));
@@ -272,24 +349,19 @@ async function main() {
     // Links are rebuilt from this run's searches and links.yml, which is the source of truth for
     // hand-made ones. A product whose searches didn't all answer keeps yesterday's links.
     const fresh = new Set(relinkable(catalog.products.map((p) => p.slug), failed).map((s) => productId.get(s)).filter(Boolean) as string[]);
-    for (const pid of fresh) must(await db.from('project_products').delete().eq('product_id', pid), 'unlink');
-    const keep = linkRows.filter((l) => fresh.has(l.product_id) || links.some((x) => x.source === 'catalog' && productId.get(x.product) === l.product_id && ids.get(x.repo) === l.project_id));
+    const previous = await fetchAllRows<{ project_id: string; product_id: string; source: string }>((a, b) => db
+      .from('project_products').select('project_id, product_id, source').order('product_id').order('project_id').range(a, b));
+    const curated = new Set(previous.filter((l) => l.source === 'pr').map((l) => `${l.product_id}/${l.project_id}`));
+    const keep = linkRows.filter((l) => (fresh.has(l.product_id) || l.source === 'catalog') && !curated.has(`${l.product_id}/${l.project_id}`));
     for (let i = 0; i < keep.length; i += 500) must(await db.from('project_products').upsert(keep.slice(i, i + 500), { onConflict: 'project_id,product_id' }), 'links');
-    // Repos GitHub no longer returns are unlisted (ones it returned are updated above with the reason).
-    // The name is matched exactly, ignoring case: _ and % in a repository's name are never wildcards.
-    for (const n of gone) must(await db.from('projects').update({ listed: false, reject_reason: 'gone' }).ilike('full_name', n.replace(/[\\%_]/g, (c) => `\\${c}`)), 'unlist');
-    if (failed.size && !LINKS_ONLY) console.log(`Searches failed for: ${[...failed].join(', ')}; their links were kept`);
-
-    const day = now.toISOString().slice(0, 10);
-    const snapshots = [...listed.values()].filter((r) => ids.has(r.fullName.toLowerCase())).map((r) => ({ project_id: ids.get(r.fullName.toLowerCase())!, day, stars: r.stars, forks: r.forks }));
-    for (let i = 0; i < snapshots.length; i += 500) must(await db.from('project_snapshots').upsert(snapshots.slice(i, i + 500), { onConflict: 'project_id,day' }), 'snapshots');
-
-    for (const [key, list] of issues) {
-      const pid = ids.get(key);
-      if (!pid || !listed.has(key)) continue;
-      must(await db.from('help_issues').delete().eq('project_id', pid), 'issues clear');
-      if (list.length) must(await db.from('help_issues').insert(list.map((i) => ({ project_id: pid, number: i.number, title: i.title, url: i.url, labels: i.labels, comments: i.comments, updated_at: i.updatedAt }))), 'issues');
+    // Add known-good links even if one repository could not be read. Prune only
+    // when every repository in the input set was accounted for and saved.
+    for (const [pid, obsolete] of linksToPrune(previous, keep, unresolved ? new Set() : fresh)) {
+      for (let i = 0; i < obsolete.length; i += 100) {
+        must(await db.from('project_products').delete().eq('product_id', pid).neq('source', 'pr').in('project_id', obsolete.slice(i, i + 100)), 'unlink');
+      }
     }
+    if (failed.size && !LINKS_ONLY) console.log(`Kept links for ${failed.size} deferred or incomplete product searches`);
 
     // Merges proposed in the catalog, applied once each.
     for (const m of catalog.merges) {
@@ -308,10 +380,14 @@ async function main() {
     // Which pages search engines may see. Worked out before the slow steps below, so a run that
     // stops at the rate limit still keeps it right.
     const indexed = await markIndexable(db, now);
-    const summary = `${listed.size} listed, ${rejected.length} turned away, ${gone.length} unlisted, ${keep.length} links, ${indexed} indexable`;
+    const summary = `${listed.size} listed, ${rejectedCount} turned away, ${unlisted} unlisted, ${keep.length} links saved, ${fresh.size} products searched, ${indexed} indexable`;
+    if (unresolved) throw new Error(`${ids.size} saved, ${unresolved} unresolved projects. Kept existing links.`);
     // The directory itself is up to date now: record the run as synced.
     await finish(true, LINKS_ONLY ? `links only: ${keep.length} hand-made links, ${indexed} indexable` : summary);
     if (LINKS_ONLY) return;
+
+    const issues = await refreshIssues(db, listed, ids, issuesUntil);
+    console.log(issues);
 
     // Slower details, refreshed on their own schedule. Stopping at the rate limit here is normal:
     // the next run carries on where this one left off.
@@ -322,18 +398,18 @@ async function main() {
       // Star history comes from the daily counts saved above (project_snapshots): GitHub no longer
       // lists who starred a repo or when, so there is nothing older to fetch.
       for (const p of stale.filter((p) => !p.contributors_at || now.getTime() - Date.parse(p.contributors_at) > CONTRIBUTOR_REFRESH_DAYS * DAY)) {
+        if (Date.now() >= contributorsUntil) break;
         const n = await contributorsOf(p.full_name);
         contributorReads++;
         if (n !== null) must(await db.from('projects').update({ contributors: n, contributors_at: now.toISOString() }).eq('id', p.id), 'contributors');
       }
-      await finish(true, `${summary}, ${contributorReads} contributor counts`);
+      await finish(true, `${summary}, ${issues}, ${contributorReads} contributor counts`);
     } catch (e) {
       if (!(e instanceof RateLimited)) throw e;
       await markIndexable(db, now);
-      await finish(true, `${summary}, ${contributorReads} contributor counts; details stopped at the rate limit`);
+      await finish(true, `${summary}, ${issues}, ${contributorReads} contributor counts; details stopped at the rate limit`);
     }
   } catch (e) {
-    if (e instanceof RateLimited) return finish(false, 'rate limit');
     await finish(false, e instanceof Error ? e.message.slice(0, 300) : 'failed');
     throw e;
   }
@@ -380,7 +456,7 @@ async function markIndexable(db: SupabaseClient, now: Date): Promise<number> {
   return count;
 }
 
-main().catch((e) => {
+if (import.meta.main) runSync().catch((e) => {
   console.error(e);
   process.exit(1);
 });
