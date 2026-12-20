@@ -24,7 +24,12 @@ try {
   failed = true;
 }
 
-const DETAIL = { solid: 'A free alternative people rely on exists', some: 'Free options exist, none widely used yet', gap: 'Nothing free yet: a gap' };
+const threshold = SOLID_STARS.toLocaleString('en-US');
+const DETAIL = {
+  solid: 'Alternative with at least ' + threshold + ' stars',
+  some: 'Alternatives below ' + threshold + ' stars',
+  gap: 'No match yet',
+};
 const people = (n: number) => (n === 1 ? '1 person' : `${n} people`);
 
 const rows = new Map<string, Brick[]>();
@@ -56,8 +61,7 @@ const grow = (n: number) => (1 + Math.sqrt(n)).toFixed(2);
     <div class="pf-hero-main">
       <h1 class="pf-title">The wall</h1>
       <p class="lede wall-lede">
-        Every paid tool we track is a brick. When a free, open-source alternative people rely on exists, its brick gets painted.
-        The bare ones are the gaps, and they're what the community builds next. Wider bricks are tools more people pay for.
+        Each brick represents a paid tool. Wider bricks reflect more interest from members. Select a tool to compare open-source alternatives.
       </p>
       {all.length > 0 && (
         <div class="wall-meter">
@@ -65,7 +69,7 @@ const grow = (n: number) => (1 + Math.sqrt(n)).toFixed(2);
             <span class="wall-bar-solid" style={`width:${(painted / all.length) * 100}%`}></span>
             <span class="wall-bar-some" style={`width:${(count('some') / all.length) * 100}%`}></span>
           </div>
-          <p><strong>{pct}%</strong> of the wall is painted: {painted} of {all.length} paid tools have a free alternative people rely on. {count('some')} have early options, and {count('gap')} have nothing free yet.</p>
+          <p><strong>{pct}%</strong> of tools ({painted} of {all.length}) have an alternative with at least {threshold} GitHub stars. Another {count('some')} have options below that mark. We haven’t found any for {count('gap')}.</p>
         </div>
       )}
     </div>
@@ -75,9 +79,9 @@ const grow = (n: number) => (1 + Math.sqrt(n)).toFixed(2);
 
   <section class="wrap pf-section wall-key-row" aria-label="Key">
     <ul class="wall-key">
-      <li><i class="wall-swatch solid"></i> A free alternative people rely on</li>
-      <li><i class="wall-swatch some"></i> Early free options</li>
-      <li><i class="wall-swatch gap"></i> A gap: nothing free yet</li>
+      <li><i class="wall-swatch solid"></i> {threshold}+ stars</li>
+      <li><i class="wall-swatch some"></i> Under {threshold} stars</li>
+      <li><i class="wall-swatch gap"></i> No match yet</li>
     </ul>
   </section>
 
@@ -102,8 +106,8 @@ const grow = (n: number) => (1 + Math.sqrt(n)).toFixed(2);
   {topGaps.length > 0 && (
     <section class="pf-band">
       <div class="wrap pf-section">
-        <h2 class="pf-h3">The biggest bare bricks</h2>
-        <p class="muted">The gaps the most people want filled. These are the strongest candidates for the next hackathon season.</p>
+        <h2 class="pf-h3">Most requested alternatives</h2>
+        <p class="muted">These paid tools have the most requests among those with no match yet.</p>
         <ul class="wall-top">
           {topGaps.map((g) => <li><a class="link" href={g.href}>{g.name}</a> <span class="muted">{people(g.people)}</span></li>)}
         </ul>
@@ -113,7 +117,7 @@ const grow = (n: number) => (1 + Math.sqrt(n)).toFixed(2);
 
   <section class="wrap pf-section">
     <h2 class="pf-h3">Add a brick</h2>
-    <p>Pay for something that isn't here? Paste its website and Antipaywall will look for free versions. Every tool you add makes the wall more complete for the next person.</p>
+    <p>Paste a paid tool’s website to look for free alternatives.</p>
     <form class="pf-search" action="/api/find" method="post">
       <label for="site" class="pf-sr">The website of a tool you pay for</label>
       <input id="site" name="site" type="text" inputmode="url" placeholder="calendly.com" autocomplete="off" />

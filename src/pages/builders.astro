@@ -9,10 +9,9 @@ const count = builders?.length ?? 0;
 ---
 
 <Base title="Builders" description="The people on Antipaywall: who they are and what they're building.">
-  <h1 class="page-title">Builders.</h1>
+  <h1 class="page-title">Builders</h1>
   <p class="lede">
-    Everyone who signs in gets a profile here.
-    {count > 0 && ` So far that's the ${count} ${count === 1 ? 'person' : 'people'} who signed up to build in the Season 1 hackathon. They joined for the hackathon, so that is what their profiles show.`}
+    Meet the people building open-source alternatives.
   </p>
   <p style="display:flex;flex-wrap:wrap;gap:10px;margin-top:22px">
     {!Astro.locals.person && <a class="key" href="/signin?next=/builders">Sign in with GitHub</a>}

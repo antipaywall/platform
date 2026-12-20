@@ -251,7 +251,7 @@ body.adm {
   display: grid;
   grid-template-columns: 248px minmax(0, 1fr);
   min-height: 100svh;
-  background: oklch(0.985 0.004 310);
+  background: var(--milk);
   font-size: 1rem;
 }
 .adm-skip {
@@ -311,7 +311,7 @@ body.adm {
   border-radius: 10px;
   background: none;
   box-shadow: none;
-  color: oklch(0.88 0.02 310);
+  color: var(--wall-ink);
   font-size: 0.9375rem;
   font-weight: 700;
 }

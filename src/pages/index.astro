@@ -8,9 +8,8 @@ import Wall from '../components/Wall.astro';
 import InstantSearch from '../components/pf/InstantSearch.astro';
 import { site } from '../config/site';
 import { attempt, getStats, heartedBy, listBuilders, usd } from '../lib/db';
-import { shortCount } from '../lib/format';
 import { demandFor } from '../lib/gaps';
-import { findOpenGaps, listProducts, priceLabel, type ProductSummary } from '../lib/products';
+import { findOpenGaps, listProducts, priceLabel, SOLID_STARS, type ProductSummary } from '../lib/products';
 import { tileBadges } from '../lib/social';
 import { brickState } from '../lib/wall';
 import { adminClient } from '../lib/supabase';
@@ -126,7 +125,6 @@ if (db) {
   }
   topProjects = [...byRepo.values()].sort((a, b) => b.stars - a.stars).slice(0, 8);
 }
-const now = new Date();
 // Categories for the Explore section, biggest first.
 const catFree = new Map<string, number>();
 for (const p of products) catFree.set(p.category, (catFree.get(p.category) ?? 0) + p.freeOptions);
@@ -147,34 +145,37 @@ const builderCount = stats?.builders ?? null;
     <Wall ideas={wallIdeas} products={wallProducts} yoursHref="/ideas/new" roomy />
     <div class="wrap hero-body">
       <div class="hero-content" data-clear>
-        <h1 class="display hero-title">Take down the paywall, brick by brick.</h1>
-        <p class="lede hero-lede">Find the free, open-source version of the software you pay for. If it doesn’t exist yet, help build it.</p>
+        <h1 class="display hero-title">Take down the paywall, <em>brick by brick.</em></h1>
+        <p class="lede hero-lede">Find open-source alternatives to paid software. Can’t find one? Request it or help build it.</p>
         <div class="hero-find">
-          <InstantSearch id="q" big placeholder="What do you pay for?" button="Find it free" />
+          <InstantSearch id="q" big placeholder="Search for a paid tool" button="Find alternatives" />
         </div>
+        <p class="hero-tip" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round">
+            <path d="M2 2l4 12 2-6 6-2zM9 9l4 4" />
+          </svg>
+          Knock out a brick to see what’s free.
+        </p>
       </div>
     </div>
-    <p class="hint chip" aria-hidden="true">Each brick is something people pay for. Knock one out to see what's free.{wallIdeas.length > 0 && ' The bold ones are wanted ideas.'}</p>
   </section>
 
   <div>
-    <section class="wrap hm-open">
-      {platform && (
-        <p class="hm-say">
-          <a href="/explore?show=all">{platform.projects.toLocaleString('en-US')} open-source projects</a> already do the job of{' '}
-          <a href="/free-alternatives">{(products.length - bare).toLocaleString('en-US')} of the {products.length.toLocaleString('en-US')} tools people pay for</a>.{' '}
-          {bare > 0 && <><a href="/wall">{bare.toLocaleString('en-US')} still have nothing free</a>.</>}
-          {platform.gaps > 0 && <>{' '}<a href="#gaps-h">{platform.gaps} more {platform.gaps === 1 ? 'thing is' : 'things are'} wanted that nobody has built</a>.</>}
-        </p>
-      )}
-    </section>
+    {platform && (
+      <nav class="wrap hm-counts" aria-label="Explore the catalog">
+        <a href="/explore?show=all"><strong>{platform.projects.toLocaleString('en-US')}</strong>Open-source projects</a>
+        <a href="/free-alternatives"><strong>{(products.length - bare).toLocaleString('en-US')} <small>of {products.length.toLocaleString('en-US')}</small></strong>Paid tools with alternatives</a>
+        {bare > 0 && <a href="/wall"><strong>{bare.toLocaleString('en-US')}</strong>Tools with no match yet</a>}
+        {platform.gaps > 0 && <a href="#gaps-h"><strong>{platform.gaps.toLocaleString('en-US')}</strong>{platform.gaps === 1 ? 'Open request' : 'Open requests'}</a>}
+      </nav>
+    )}
 
     {products.length > 0 && (
       <section class="wrap pf-section hm-wall" aria-labelledby="wall-h">
         <div class="pf-head-row">
           <div style="display:grid;gap:10px">
-            <h2 id="wall-h" class="pf-h2">The wall.</h2>
-            <p class="lede">Every paid tool we track is a brick. It gets painted once a free, open-source version people rely on exists. The bare ones are what's left to build.</p>
+            <h2 id="wall-h" class="pf-h2">The wall</h2>
+            <p class="lede">Each brick represents a paid tool. Select one to compare free alternatives.</p>
           </div>
           <a class="key key-milk key-sm" href="/wall">See the whole wall</a>
         </div>
@@ -183,12 +184,12 @@ const builderCount = stats?.builders ?? null;
             <span class="wall-bar-solid" style={`width:${(painted / products.length) * 100}%`}></span>
             <span class="wall-bar-some" style={`width:${(early / products.length) * 100}%`}></span>
           </div>
-          <p><strong>{Math.round((painted / products.length) * 100)}%</strong> painted: {painted} of {products.length.toLocaleString('en-US')} paid tools have a free alternative people rely on. {early} have early options, and {bare} have nothing free yet.</p>
+          <p><strong>{Math.round((painted / products.length) * 100)}%</strong> of paid tools have an alternative with at least {SOLID_STARS.toLocaleString('en-US')} GitHub stars. Another {early} have options below that mark. We haven’t found any for {bare}.</p>
         </div>
         <ul class="wall-row hm-wall-row" aria-label="The tools most teams pay for">
           {workBricks.map((b) => (
             <li style="flex-grow:1">
-              <a class={`wall-brick ${b.state}`} href={`/free-alternatives/${b.slug}`} title={b.state === 'solid' ? 'A free alternative people rely on' : b.state === 'some' ? 'Early free options' : 'A gap: nothing free yet'}><span>{b.name}</span></a>
+              <a class={`wall-brick ${b.state}`} href={`/free-alternatives/${b.slug}`} title={b.state === 'solid' ? SOLID_STARS.toLocaleString('en-US') + '+ stars' : b.state === 'some' ? 'Under ' + SOLID_STARS.toLocaleString('en-US') + ' stars' : 'No match yet'}><span>{b.name}</span></a>
             </li>
           ))}
         </ul>
@@ -198,10 +199,10 @@ const builderCount = stats?.builders ?? null;
     <section class="wrap hm-gaps" aria-labelledby="gaps-h">
       <div class="pf-head-row">
         <div style="display:grid;gap:10px">
-          <h2 id="gaps-h" class="pf-h2">Holes in the wall.</h2>
-          <p class="lede">What nobody has built yet: the things people asked for, and the paid tools we found with no free version people rely on. Back one and it moves up. The most wanted become hackathon briefs.</p>
+          <h2 id="gaps-h" class="pf-h2">What people want built</h2>
+          <p class="lede">Vote for the tools you need. The most popular requests become hackathon briefs.</p>
         </div>
-        <a class="key key-milk key-sm" href="/ideas">See everything wanted</a>
+        <a class="key key-milk key-sm" href="/ideas">All requests</a>
       </div>
       <ul class="hm-slots">
         {nobody.map((g) => (
@@ -232,8 +233,8 @@ const builderCount = stats?.builders ?? null;
       <div class="wrap hm-season-in">
         <div class="hm-season-main">
           <p class="hm-season-kick"><span class="pulse"></span>The {site.name} Hackathon, Season 1</p>
-          <h2 id="season-h">One week to fill the holes. Builders pick the winners.</h2>
-          <p class="hm-season-sub">Free to enter. The community funds the prize pool, and nobody takes a cut. Dates are set once {need} builders are in.</p>
+          <h2 id="season-h">One week to build a free alternative.</h2>
+          <p class="hm-season-sub">Free to enter. The community funds the prize pool. Builders vote on the winners.</p>
           <div class="hm-season-go">
             <a class="key key-marigold key-big" href="/hackathon/join">Join Season 1</a>
             <a class="hm-season-more" href="/hackathon">How it works</a>
@@ -262,7 +263,7 @@ const builderCount = stats?.builders ?? null;
       <div class="pf-head-row">
         <div style="display:grid;gap:10px">
           <h2 class="pf-h2">What do you pay for?</h2>
-          <p class="lede">The everyday subscriptions, and the open-source projects people use in their place.</p>
+          <p class="lede">Compare popular subscriptions with their open-source alternatives.</p>
         </div>
         <a class="key key-milk key-sm" href="/free-alternatives">All {products.length} paid tools</a>
       </div>
@@ -287,8 +288,8 @@ const builderCount = stats?.builders ?? null;
       <div class="wrap pf-section">
         <div class="pf-head-row">
           <div style="display:grid;gap:10px">
-            <h2 id="explore-h" class="pf-h2">Explore all {platform?.projects.toLocaleString('en-US') ?? ''} projects.</h2>
-            <p class="lede">Every open-source project we follow on GitHub, with its stars, license, contributors and what it needs help with. Filter by what it replaces, topic or license.</p>
+            <h2 id="explore-h" class="pf-h2">Explore all {platform?.projects.toLocaleString('en-US') ?? ''} projects</h2>
+            <p class="lede">Filter GitHub projects by topic, license or the software they replace.</p>
           </div>
           <a class="key key-big" href="/explore">Open Explore</a>
         </div>
@@ -319,8 +320,8 @@ const builderCount = stats?.builders ?? null;
       help.length > 0 && (
         <section class="wrap pf-section">
           <div style="display:grid;gap:10px">
-            <h2 class="pf-h2">Want to build? Start here.</h2>
-            <p class="lede">Open issues the maintainers of free alternatives asked for help with. Pick one and open a pull request.</p>
+            <h2 class="pf-h2">Projects looking for contributors</h2>
+            <p class="lede">These maintainers have asked for help on GitHub.</p>
           </div>
           <div class="pf-grid pf-grid-wide">
             {help.map((i, n) => (
@@ -338,8 +339,8 @@ const builderCount = stats?.builders ?? null;
       handoffs.length > 0 && (
         <section class="wrap pf-section pf-section-tight">
           <div style="display:grid;gap:10px">
-            <h2 class="pf-h2">Looking for a new owner.</h2>
-            <p class="lede">Builders moving on from something they started, on their own terms. Pick it up and carry it forward.</p>
+            <h2 class="pf-h2">Projects looking for a maintainer</h2>
+            <p class="lede">The current maintainers want someone to take over these projects.</p>
           </div>
           <ul class="pf-list">
             {handoffs.map((h) => <li class="pf-row-flat"><div><a href={h.href}>{h.title}</a><div class="muted small">Offered by @{h.by}</div></div></li>)}
@@ -352,19 +353,17 @@ const builderCount = stats?.builders ?? null;
       <div class="wrap pf-section">
         <div class="hm-why-top">
           <div class="hm-why-say">
-            <h2 id="why-h" class="pf-h2">Finding the gap is half of it. The hackathon builds it.</h2>
+            <h2 id="why-h" class="pf-h2">How the hackathon works</h2>
             <p class="lede">
-              Antipaywall exists to find software people pay for that has no good free version. The hackathon is how those gaps get filled:
-              each season the most wanted ideas become the briefs, builders get one week, and the builders themselves vote on who wins the prize pool.
+              We’ll announce dates when {need} builders join and a nonprofit agrees to hold the prize pool.
             </p>
-            <p class="lede">Season 1 is the first. Its dates are set once {need} builders are in.</p>
             <div class="pf-chips">
               <a class="key key-marigold" href="/hackathon/join">Join Season 1</a>
-              <a class="key key-milk" href="/hackathon">How the hackathon works</a>
+              <a class="key key-milk" href="/hackathon">Hackathon details</a>
             </div>
           </div>
           <ol class="hm-why-steps">
-            <li><b>People say what's missing</b><span>Ideas and "me too"s show what's wanted most.</span></li>
+            <li><b>People say what's missing</b><span>Post a request or vote for an existing one.</span></li>
             <li><b>The top ideas become briefs</b><span>Each season takes on the most wanted gaps.</span></li>
             <li><b>Builders get one week</b><span>Free to enter. Everything built is open source.</span></li>
             <li><b>Builders vote, winners are paid in public</b><span>The community funds the pool. Antipaywall takes nothing.</span></li>
@@ -384,14 +383,13 @@ const builderCount = stats?.builders ?? null;
 
     <section class="wrap hm-how" aria-labelledby="how-h">
       <div class="hm-how-head">
-        <h2 id="how-h" class="pf-h2">Every search lays a brick.</h2>
-        <p class="lede">Nobody runs a queue or picks winners behind a door. What people look for, back and build is what moves.</p>
+        <h2 id="how-h" class="pf-h2">How to use Antipaywall</h2>
       </div>
       <ol class="hm-stairs">
         <li class="p4"><div class="hm-step"><b>Find</b><span>Search a tool you pay for. The free, open-source versions come straight from GitHub.</span></div></li>
         <li class="p2"><div class="hm-step"><b>Say what's missing</b><span>Mark what you use and what you still need. No code, no account to browse.</span></div><i></i></li>
         <li class="p3"><div class="hm-step"><b>Help build it</b><span>Every project lists what it needs help with. The most wanted gaps become hackathon briefs.</span></div><i></i><i></i></li>
-        <li class="p1"><div class="hm-step"><b>It's free for everyone</b><span>What gets built is open source. One more thing nobody has to pay for.</span></div><i></i><i></i><i></i></li>
+        <li class="p1"><div class="hm-step"><b>It's free for everyone</b><span>The hackathon projects are open source.</span></div><i></i><i></i><i></i></li>
       </ol>
       <p class="muted hm-how-note">The catalog, the matching and the GitHub sync are all in <a class="link" href={site.repo} rel="noopener">the public repo</a>, and the data is free to download.</p>
     </section>
@@ -399,8 +397,8 @@ const builderCount = stats?.builders ?? null;
     <section class="hm-end" aria-labelledby="end-h">
       <div class="wrap hm-end-in">
         <h2 id="end-h">What are you still paying for?</h2>
-        <p class="lede">Look it up. If a free version exists, it's here. If it doesn't, say so, and the people who can build it will see it.</p>
-        <InstantSearch id="q2" big placeholder="Type a tool you pay for" button="Find it free" />
+        <p class="lede">Search the catalog or request a free alternative.</p>
+        <InstantSearch id="q2" big placeholder="Search for a paid tool" button="Find alternatives" />
         <div class="hm-end-or">
           {!Astro.locals.person && <a class="key key-milk" href="/signin?next=%2F">Sign in with GitHub</a>}
           <a class="key key-milk" href="/ideas/new">Post something you want</a>

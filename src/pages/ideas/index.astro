@@ -12,8 +12,7 @@ const mine = ideas ? ((await attempt(() => heartedBy(visitorId(Astro.cookies), i
 <Base title="Wanted: software people wish were free" description="Things people wish were free. Heart the ones you want, so builders know what to make.">
   <h1 class="page-title">What should be free?</h1>
   <p class="lede">
-    Post the thing you are tired of paying for, and heart the ones you want. Builders see what
-    people are asking for before they pick what to make. Hearts need no account.
+    Vote for tools you want people to build. Anyone can vote. Sign in to post an idea.
   </p>
   <div style="margin-top:28px"><a class="key key-big key-tomato" href="/ideas/new">Post an idea</a></div>
   {
@@ -23,7 +22,7 @@ const mine = ideas ? ((await attempt(() => heartedBy(visitorId(Astro.cookies), i
       <>
       {ideas.some((i) => i.byPlatform) && (
         <p class="muted" style="margin-top:28px">
-          The first ideas were posted by Antipaywall to get things started. Anyone signed in can add their own.
+          Antipaywall posted the first requests.
         </p>
       )}
       <ul class="idea-grid">

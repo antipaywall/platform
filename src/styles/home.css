@@ -32,8 +32,8 @@
 }
 .hero-title {
   margin-top: clamp(18px, 2vw, 28px);
-  font-size: clamp(3rem, 6.3vw, 6.5rem);
-  max-width: 13ch;
+  font-size: clamp(2.55rem, 5vw, 5.35rem);
+  max-width: 15ch;
 }
 .hero-lede {
   margin-top: clamp(20px, 2.2vw, 30px);
@@ -86,7 +86,7 @@
   right: var(--gutter);
   bottom: 22px;
   font-size: 0.875rem;
-  box-shadow: 0 10px 30px rgb(20 10 30 / 0.35);
+  box-shadow: var(--panel-shadow);
   pointer-events: none;
 }
 html:not(.js) .hint {
@@ -198,9 +198,9 @@ main > section:not(.when) {
 .ledger {
   position: relative;
   background: var(--card);
-  border-radius: 24px;
+  border-radius: var(--panel-radius);
   box-shadow:
-    0 40px 80px -40px oklch(0.23 0.045 310 / 0.45),
+    0 40px 80px -40px rgb(29 33 31 / 0.45),
     0 0 0 1px var(--line);
   overflow: hidden;
 }
@@ -286,11 +286,11 @@ main > section:not(.when) {
   right: 26px;
   top: 158px;
   padding: 26px 26px 30px;
-  border-radius: 18px;
+  border-radius: var(--panel-radius);
   background: var(--marigold);
   box-shadow:
     inset 0 -6px 0 oklch(0.72 0.14 78),
-    0 24px 50px -24px oklch(0.23 0.045 310 / 0.55);
+    0 24px 50px -24px rgb(29 33 31 / 0.55);
   display: grid;
   gap: 12px;
   justify-items: start;
@@ -342,9 +342,9 @@ main > section:not(.when) {
   display: grid;
   gap: 4px;
   padding: 22px 24px 28px;
-  border-radius: 18px;
+  border-radius: var(--panel-radius);
   background: var(--p);
-  box-shadow: inset 0 -6px 0 var(--pe);
+  box-shadow: inset 0 -3px 0 var(--pe);
 }
 .idea-steps li:nth-child(1) {
   rotate: -1deg;
@@ -373,8 +373,8 @@ main > section:not(.when) {
 .how {
   background: var(--ink);
   color: var(--milk);
-  --line: oklch(0.972 0.01 310 / 0.16);
-  --ink-2: oklch(0.78 0.03 310);
+  --line: rgb(250 249 245 / 0.16);
+  --ink-2: var(--wall-ink);
 }
 .lanes {
   display: grid;
@@ -388,7 +388,7 @@ main > section:not(.when) {
   border-radius: 12px;
   background: var(--p);
   box-shadow: inset 0 -4px 0 var(--pe);
-  color: oklch(0.23 0.045 310);
+  color: var(--ink);
   font-family: var(--display);
   font-size: clamp(1.375rem, 2vw, 1.75rem);
   font-weight: 800;
@@ -457,18 +457,18 @@ main > section:not(.when) {
   display: grid;
   gap: 6px;
   padding: clamp(18px, 2.4vw, 28px);
-  border-radius: 18px;
-  background: oklch(0.972 0.01 310 / 0.08);
+  border-radius: var(--panel-radius);
+  background: rgb(250 249 245 / 0.08);
   text-align: center;
 }
 .meet-pay {
   background: var(--marigold);
   box-shadow: inset 0 -6px 0 oklch(0.72 0.14 78);
-  color: oklch(0.23 0.045 310);
+  color: var(--ink);
   padding-bottom: clamp(24px, 2.8vw, 34px);
 }
 .meet-pay span {
-  color: oklch(0.23 0.045 310 / 0.78);
+  color: rgb(29 33 31 / 0.78);
 }
 @media (max-width: 760px) {
   .lanes {
@@ -648,7 +648,7 @@ main > section.compare {
     gap: 12px;
   }
   .compare tbody tr {
-    border-radius: 18px;
+    border-radius: var(--panel-radius);
     background: var(--card);
     box-shadow: 0 0 0 1px var(--line);
     overflow: hidden;
@@ -706,7 +706,7 @@ main > section.compare {
 /* Footer */
 .foot {
   background: var(--ink);
-  color: oklch(0.78 0.03 310);
+  color: var(--wall-ink);
   overflow: hidden;
 }
 .foot-row {
@@ -739,7 +739,7 @@ main > section.compare {
   margin-bottom: -0.04em;
 }
 .foot-mark span {
-  color: oklch(0.5 0.04 310);
+  color: var(--ink-2);
 }
 
 /* Ledger with real rows */
@@ -884,9 +884,9 @@ main > section.sponsors {
   align-content: start;
   gap: 6px;
   padding: 20px 20px 28px;
-  border-radius: 18px;
+  border-radius: var(--panel-radius);
   background: var(--p);
-  box-shadow: inset 0 -6px 0 var(--pe);
+  box-shadow: inset 0 -3px 0 var(--pe);
   text-decoration: none;
   transition: transform 260ms var(--spring);
 }
@@ -904,7 +904,7 @@ main > section.sponsors {
   letter-spacing: -0.03em;
 }
 .ask-key span {
-  color: oklch(0.23 0.045 310 / 0.82);
+  color: rgb(29 33 31 / 0.82);
   line-height: 1.4;
 }
 
@@ -932,9 +932,9 @@ main > section.sponsors {
   display: grid;
   gap: 6px;
   padding: 22px 24px 30px;
-  border-radius: 18px;
+  border-radius: var(--panel-radius);
   background: var(--p);
-  box-shadow: inset 0 -6px 0 var(--pe);
+  box-shadow: inset 0 -3px 0 var(--pe);
 }
 .why-beliefs strong {
   font-family: var(--display);
@@ -944,7 +944,7 @@ main > section.sponsors {
   letter-spacing: -0.03em;
 }
 .why-beliefs span {
-  color: oklch(0.23 0.045 310 / 0.84);
+  color: rgb(29 33 31 / 0.84);
   line-height: 1.45;
 }
 @media (max-width: 900px) {
