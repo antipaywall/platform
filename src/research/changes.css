@@ -1,8 +1,8 @@
 .investigation .release-scan { overflow-wrap: anywhere; }
-.release-scan .pf-brick { display: flex; gap: 6px 16px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
-.release-scan .pf-brick small { font-size: .97rem; }
-.release-scan .pf-brick b { font-size: clamp(1.55rem, 2.15vw, 2.1rem); }
-.release-scan a:not(.pf-brick) { font-weight: 700; text-underline-offset: .16em; }
+.release-scan .scan-row { padding-block: 12px; border-bottom: 1px solid var(--line); display: flex; gap: 6px 16px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+.release-scan .scan-row small { font-size: .97rem; }
+.release-scan .scan-row b { font-size: clamp(1.55rem, 2.15vw, 2.1rem); }
+.release-scan a:not(.scan-row) { font-weight: 700; text-underline-offset: .16em; }
 .investigation table { width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
 .investigation th { color: var(--ink-2); font-size: .9em; }
 .investigation :is(th, td) { padding: 10px 8px; }

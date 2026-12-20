@@ -20,11 +20,11 @@ const input = (Astro.url.searchParams.get('q') || '').trim().slice(0, 300);
     </div>
     <aside class="pf-hero-side examples">
       <h2 class="pf-h3">Examples</h2>
-      <a class="pf-brick p4" href="?q=amikai%2Fopenings-mcp">
+      <a class="example-link" href="?q=amikai%2Fopenings-mcp">
         <b>GitHub release vs. main →</b>
         <span>amikai/openings-mcp</span>
       </a>
-      <a class="pf-brick p2" href="?q=%40gracefullight%2Fjson-adapter%403.9.0">
+      <a class="example-link" href="?q=%40gracefullight%2Fjson-adapter%403.9.0">
         <b>Two npm versions →</b>
         <span>@gracefullight/json-adapter@3.9.0</span>
       </a>
@@ -52,7 +52,7 @@ const input = (Astro.url.searchParams.get('q') || '').trim().slice(0, 300);
           <p>We match full text against templates including MIT, MITNC and Apache 2.0. Missing or unfamiliar files need review. Subprojects and dependencies may have separate terms. These results are for research only.</p>
         </details>
         <div class="pf-chips">
-          <a class="key key-sm" href="/research/license-changes">26 mislabeled npm releases</a>
+          <a class="key key-sm" href="/research/license-changes">MITNC and npm license checks</a>
           <a class="key key-sm key-milk" href="/open-source-ready#deps">Check your dependencies</a>
         </div>
       </div>
@@ -62,7 +62,7 @@ const input = (Astro.url.searchParams.get('q') || '').trim().slice(0, 300);
     <section class="file pf-panel">
       <h3 class="pf-h3"></h3>
       <p class="ref pf-note"></p>
-      <div class="pf-brick p4">
+      <div class="file-label">
         <strong></strong>
         <p class="declared"></p>
       </div>
@@ -97,7 +97,6 @@ const input = (Astro.url.searchParams.get('q') || '').trim().slice(0, 300);
       if (!version) continue;
       const el = (($('version') as HTMLTemplateElement).content.firstElementChild!).cloneNode(true) as HTMLElement;
       const before = version === data.before;
-      if (!before) el.querySelector('.pf-brick')!.classList.replace('p4', 'p2');
       el.querySelector('h3')!.textContent = git ? (before ? 'Published release' : 'Default branch') : (before ? 'Previous version' : 'Selected version');
       el.querySelector('.ref')!.textContent = [version.reference, version.revision?.slice(0,8), version.date && date(version.date)].filter(Boolean).join(' · ');
       el.querySelector('strong')!.textContent = version.label;
@@ -167,7 +166,11 @@ const input = (Astro.url.searchParams.get('q') || '').trim().slice(0, 300);
   form.field { gap: 12px; min-width: 0; }
   .pf-search input { font-size: 1rem; }
   .examples { display: grid; gap: 12px; overflow-wrap: anywhere; }
-  .examples span { font-size: 0.9375rem; }
+  .example-link { display: grid; border-top: 1px solid var(--line); padding-block: 14px 6px; text-decoration: none; }
+  .example-link:hover b { text-decoration: underline; text-underline-offset: .16em; }
+  .file-label { padding: 16px 0; border-block: 1px solid var(--line); }
+  .file { border-radius: 10px; }
+  .examples span { color: var(--ink-2); font-size: 0.9375rem; }
   button:disabled { cursor: wait; opacity: 0.7; }
   #state:empty, #notes:empty { display: none; }
   #state { background: var(--milk-2); border-radius: var(--r); padding: 16px; }

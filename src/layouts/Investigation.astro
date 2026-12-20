@@ -1,49 +1,62 @@
 ---
 import Platform from './Platform.astro';
-import { site } from '../config/site';
-import { investigations, type InvestigationId } from '../data/investigations';
+import ResearchCover from '../components/ResearchCover.astro';
+import { investigations, coverPath, publicationDate, storyPath, type InvestigationId } from '../data/investigations';
+import { articleGraph } from '../lib/researchSeo';
 import '../research/investigation.css';
 
 interface Props { slug: InvestigationId }
 const { slug } = Astro.props;
-const { title, summary } = investigations[slug];
+const { title, summary, alt, date, section } = investigations[slug];
 const other = slug === 'anthropic' ? 'license-changes' : 'anthropic';
-const image = `/og/research/${slug}.png`;
-const story = {
-  '@type': 'Article', headline: title, description: summary, datePublished: '2026-12-20',
-  publisher: { '@type': 'Organization', name: site.name, url: site.origin },
-  image: new URL(image, site.origin).href,
-};
+const contents = slug === 'anthropic' ? [
+  ['training-data','Training disclosures'], ['pretraining-limits','New limits on Claude'], ['development-tools','Open-source tools'],
+  ['pythia','Pythia checkpoint'], ['training-logs','Training logs'], ['missing-data','Missing data'],
+] : [
+  ['json-adapter-test','The install test'], ['mitnc','MIT vs. MITNC'], ['license-checker','How the scanner works'],
+  ['packages','All 26 packages'], ['patch-updates','Patch updates'], ['controls','Control tests'], ['catalog','Our catalog'], ['verification','Verify a release'],
+];
 ---
-<Platform title={title} description={summary} image={image} imageAlt={title} jsonLd={story}>
+<Platform title={title} description={summary} image={coverPath(slug)+'.jpg'} imageAlt={alt} jsonLd={articleGraph(slug)} article={{date,section}}>
   <article class="investigation" id="article">
-    <header class="wrap pf-hero">
-      <div class="pf-hero-main">
-        <time class="pf-sub" datetime="2026-12-20">December 20, 2026</time>
+    <header class="wrap story-head">
+      <div class="story-intro">
+        <nav class="story-path" aria-label="Breadcrumb">
+          <a href="/research">Research</a><span aria-hidden="true"> / </span><span>{section}</span>
+        </nav>
         <h1 class="pf-title">{title.replace('open-source', 'open‑source')}</h1>
         <p class="lede">{summary}</p>
-        <div class="pf-chips">
-          <slot name="action" />
-          <a class="key key-sm key-milk" href="#methods">Sources ↓</a>
-        </div>
+        <p class="byline"><a href="/about" rel="author">Antipaywall</a><time datetime={date}>{publicationDate(slug)}</time></p>
       </div>
-      <slot name="evidence" />
+      <figure class="cover">
+        <ResearchCover {slug} sizes="(min-width: 900px) 50vw, 100vw" priority />
+        <figcaption>AI-generated illustration</figcaption>
+      </figure>
     </header>
     <div class="pf-band">
-      <div class="wrap pf-section reading" id="content">
-        <slot />
+      <div class="wrap story-columns">
+        <nav class="contents" aria-label="In this article">
+          <strong>In this article</strong>
+          {contents.map(([anchor,label]) => <a href={'#'+anchor}>{label}</a>)}
+          <a href="#methods">Sources and data</a>
+          <slot name="action" />
+        </nav>
+        <div class="reading" id="content">
+          <slot />
+          <aside id="methods" aria-labelledby="sources-title">
+            <h2 class="pf-h2" id="sources-title">Sources and data</h2>
+            <slot name="methods" />
+            <p class="pf-note">Antipaywall used AI to help analyze the records, write this article and illustrate it.</p>
+          </aside>
+        </div>
       </div>
     </div>
-    <aside class="wrap pf-section reading" id="methods" aria-labelledby="sources-title">
-      <h2 class="pf-h2" id="sources-title">Sources and data</h2>
-      <slot name="methods" />
-      <p class="pf-note">We used AI to help with the analysis and writing.</p>
-    </aside>
   </article>
-  <div class="pf-band">
-    <nav class="wrap pf-section pf-section-tight" aria-label="More investigations">
-      <a class="pf-brick p4" href={`/research/${other}`}><small>Related research</small><b>{investigations[other].title} →</b></a>
-    </nav>
-  </div>
+  <aside class="wrap next-story">
+    <a href={storyPath(other)}>
+      <ResearchCover slug={other} sizes="(min-width: 700px) 280px, 100vw" />
+      <div><span>Related research</span><h2>{investigations[other].title}</h2></div>
+    </a>
+  </aside>
   <slot name="dialog" />
 </Platform>

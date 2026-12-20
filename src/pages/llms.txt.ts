@@ -1,3 +1,4 @@
+import { investigations, storyIds, storyPath } from '../data/investigations';
 import type { APIRoute } from 'astro';
 import { shape, site } from '../config/site';
 import { OPEN_FILES } from '../lib/opendata';
@@ -38,8 +39,7 @@ export const GET: APIRoute = async () => {
     '## Research and licenses',
     '',
     '- [Investigations](' + url('/research') + ')',
-    '- [Anthropic trained Claude on open-source code](' + url('/research/anthropic') + ')',
-    '- [A license checker mislabeled 26 npm releases](' + url('/research/license-changes') + ')',
+    ...storyIds.map(id => '- [' + investigations[id].title + '](' + url(storyPath(id)) + ')'),
     '- [MITNC directory](' + url('/licenses/mitnc') + ')',
     '- [Compare licenses on GitHub and npm](' + url('/tools/license-check') + ')',
     '',

@@ -1,102 +1,70 @@
 ---
 import Platform from '../../layouts/Platform.astro';
-import { investigations, type InvestigationId } from '../../data/investigations';
-import { rows } from '../../research/records.json';
-
-const ids = Object.keys(investigations) as InvestigationId[];
-// Keep each link tied to its report number in the published CSV.
-const reports = rows[0].map(report => {
-  if (!('Claude_names' in report)) throw new Error('Missing model name in training reports');
-  return report.Claude_names;
-});
-const reportRows = [[6, 8, 2], [3, 1], [4, 9, 7], [5, 10, 11]];
-const paints = [[4, 3, 2], [5, 6], [2, 4, 3], [6, 3, 5]];
+import ResearchCover from '../../components/ResearchCover.astro';
+import { investigations, storyIds, coverPath, storyPath, publicationDate } from '../../data/investigations';
+import { deskTitle, deskSummary, researchIndex } from '../../lib/researchSeo';
 ---
-<Platform
-  title="Research"
-  description="Investigations into Claude’s training data and license changes in open-source software."
-  image="/og/research/anthropic.png" imageAlt={investigations.anthropic.title}
->
-  <section class="wrap pf-section pf-section-tight">
-    <h1 class="pf-title">Research</h1>
+<Platform title={deskTitle} description={deskSummary} jsonLd={researchIndex()}
+  image={coverPath('anthropic')+'.jpg'} imageAlt={investigations.anthropic.alt}>
+  <div class="wrap desk">
+    <header>
+      <h1 class="pf-title">Research</h1>
+      <a class="rss" href="/research/feed.xml">
+        <svg aria-hidden="true" viewBox="0 0 20 20" width="16" height="16">
+          <circle cx="4" cy="16" r="2" fill="currentColor" />
+          <path d="M2 9a9 9 0 0 1 9 9M2 3a15 15 0 0 1 15 15" stroke="currentColor" fill="none" stroke-width="2.5"/>
+        </svg> RSS
+      </a>
+    </header>
     <div class="stories">
-      {ids.map(id => (
-        <article class="pf-row">
-          <div class="story">
-            <time class="pf-sub" datetime="2026-12-20">December 20, 2026</time>
-            <h2 class="pf-h2"><a href={`/research/${id}`}>{investigations[id].title.replace('open-source', 'open‑source')}</a></h2>
-            <p class="lede">{investigations[id].summary}</p>
-          </div>
-          {id === 'anthropic' ? (
-            <div class="panel reports" aria-label="Claude training reports" role="group">
-              {reportRows.map((group, i) => (
-                <div class="brick-row">
-                  {group.map((n, j) => (
-                    <a class={`pf-brick p${paints[i][j]}`} href={`/research/anthropic#report/${n}`}
-                      aria-label={`Read the report for ${reports[n - 1]}`}>
-                      {reports[n - 1]}
-                    </a>
-                  ))}
-                </div>
-              ))}
+      {storyIds.map((id, i) => (
+        <article>
+          <a href={storyPath(id)} aria-labelledby={id}>
+            <ResearchCover slug={id} sizes={i === 0 ? '(min-width: 820px) 56vw, 100vw' : '(min-width: 820px) 34vw, 100vw'} priority />
+            <div class="meta">
+              <strong>{investigations[id].section}</strong>
+              <time datetime={investigations[id].date}>{publicationDate(id)}</time>
             </div>
-          ) : (
-            <a class="panel scan" href="/research/license-changes#json-adapter" aria-label="See the license-checker test for json-adapter 3.9.0">
-              <strong>@gracefullight/json-adapter · 3.9.0</strong>
-              <span class="pf-brick p2"><small>license-checker</small><b>MIT*</b></span>
-              <span class="pf-brick p3"><small>License file</small><b>MITNC</b></span>
-            </a>
-          )}
-          <a class="key key-sm" href={`/research/${id}`} aria-label={`Read “${investigations[id].title}”`}>Read article →</a>
+            <h2 id={id}>{investigations[id].title.replace('open-source', 'open‑source')}</h2>
+            <p>{investigations[id].summary}</p>
+          </a>
         </article>
       ))}
     </div>
-  </section>
-  <section class="pf-band">
-    <div class="wrap pf-section pf-section-tight">
-      <h2 class="pf-h2">License tools</h2>
-      <div class="tools">
-        <a class="pf-brick p4" href="/licenses/mitnc"><b>MITNC directory →</b><span>Find projects that exclude Anthropic.</span></a>
-        <a class="pf-brick p2" href="/tools/license-check"><b>License checker →</b><span>Compare two versions on GitHub or npm.</span></a>
-        <a class="pf-brick p3" href="/open-source-ready#release-license"><b>Open Source Ready →</b><span>Check your license before publishing.</span></a>
-      </div>
-    </div>
-  </section>
+    <section aria-labelledby="tools">
+      <h2 id="tools" class="pf-h3">Developer tools</h2>
+      <a href="/licenses/mitnc">MITNC directory ↗</a>
+      <a href="/tools/license-check">License checker ↗</a>
+      <a href="/open-source-ready#release-license">Open Source Ready ↗</a>
+    </section>
+  </div>
 </Platform>
 
 <style>
-  .stories, .tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
-  .tools { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
-  .stories .pf-row { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto auto;
-    padding: clamp(16px, 2.15vw, 30px); gap: 24px; }
-  .story { display: grid; align-self: start; gap: 12px; }
-  .story .pf-h2 { font-size: clamp(1.9rem, 3.15vw, 2.7rem); }
-  .pf-h2 a { text-decoration: none; }
-  .pf-h2 a:hover { text-decoration: underline; text-underline-offset: 0.1em; }
-  .key { justify-self: start; }
-  .panel { display: grid; background: var(--wall); padding: clamp(12px,1.35vw,20px); gap: 8px;
-    border-radius: 20px; min-height: 252px; }
-  .reports { grid-template-rows: repeat(4, 1fr); }
-  .brick-row { display: flex; gap: 8px; }
-  .brick-row a { flex: 1; place-items: center; align-content: center; text-align: center;
-    padding: 5px 3px 10px; border-radius: 12px; font: 800 clamp(0.84rem, 1.36vw, 1.2rem)/1.05 var(--display); }
-  .brick-row:last-child a:nth-child(2) { flex: 1.75; }
-  .scan { grid-template-rows: auto 1fr 1fr; text-decoration: none; }
-  .scan strong { color: var(--milk); padding: 0 4px 6px; overflow-wrap: anywhere; }
-  .scan .pf-brick { grid-template-columns: 1fr auto; align-items: center; align-content: center; padding: 10px 6% 16px; border-radius: 14px; }
-  .scan:hover .pf-brick { transform: translateY(-3px); }
-  .scan small { font-size: clamp(.94rem, 1.5vw, 1.25rem); }
-  .scan b { font-size: clamp(1.75rem, 3.3vw, 3rem); }
-  @media(min-width: 861px) {
-    .panel { height: 264px; }
-    .brick-row a { font-size: clamp(.83rem, 1.25vw, 1.1rem); }
-  }
-  @media(max-width: 860px) {
-    .stories, .tools { grid-template-columns: minmax(0, 1fr); }
-    .stories .pf-row { gap: 18px; }
-    .brick-row a { font-size: clamp(.8rem, 3.3vw, 1.15rem); }
-    .panel { min-height: 222px; gap: 6px; }
-    .brick-row { gap: 6px; }
-    .scan strong { font-size: .94rem; }
+  .desk { padding-top: clamp(18px, 2.7vw, 40px); padding-bottom: clamp(42px, 6vw, 90px); }
+  header { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 20px; border-bottom: 2px solid var(--ink); }
+  .pf-title { font-size: clamp(2.7rem, 4.6vw, 4.1rem); }
+  a { text-decoration: none; }
+  .rss { display: flex; gap: 7px; align-items: center; color: var(--ink-2); font-weight: 700; font-size: .9rem; }
+  .stories { --gap: clamp(24px, 2.6vw, 42px); padding: var(--gap) 0 clamp(36px, 4vw, 60px);
+    display: grid; grid-template-columns: 1.52fr 1fr; gap: var(--gap); }
+  article + article { padding-left: var(--gap); border-left: 1px solid var(--line); }
+  article a { display: grid; gap: 12px; }
+  .meta { display: flex; align-items: baseline; gap: 15px; margin-top: 9px; }
+  .meta strong { font-size: .76rem; text-transform: uppercase; letter-spacing: .09em; }
+  time { color: var(--ink-2); font-size: .875rem; }
+  article h2 { font: 800 clamp(1.85rem, 2.8vw, 2.65rem)/1.04 var(--display); letter-spacing: -.025em; text-wrap: pretty; }
+  article:first-child h2 { font-size: clamp(2rem, 4vw, 3.65rem); }
+  article p { color: var(--ink-2); font-size: clamp(1.08rem, 1.44vw, 1.25rem); line-height: 1.5; text-wrap: pretty; }
+  article:first-child p { font-size: clamp(1.12rem, 1.63vw, 1.36rem); }
+  a:hover h2, .rss:hover, section a:hover { text-decoration: underline; text-underline-offset: .14em; text-decoration-thickness: .05em; }
+  section { border-block: 1px solid var(--line); display: flex; align-items: baseline; flex-wrap: wrap; gap: 14px 28px; padding-block: 24px; }
+  section h2 { margin-right: auto; }
+  section a { font-weight: 700; }
+  @media(max-width:819px) {
+    .stories { grid-template-columns: minmax(0,1fr); }
+    article + article { padding-left: 0; border: none; padding-top: var(--gap); border-top: 1px solid var(--line); }
+    .meta { margin-top: 4px; }
+    section { display: grid; }
   }
 </style>

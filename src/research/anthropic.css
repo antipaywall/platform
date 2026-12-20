@@ -3,7 +3,7 @@
   display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 10px;
 }
 .excerpts .credit { gap: 4px 12px; }
-.excerpts .leaf { gap: 12px; }
+.excerpts .leaf { display: grid; gap: 12px; border-left: 3px solid var(--ink); padding: 8px 0 8px 20px; }
 .excerpts blockquote { margin: 0; line-height: 1.4; font-size: clamp(1.0625rem, 1.46vw, 1.25rem); }
 .excerpts .pager .key { font-size: 1.3rem; width: 44px; padding-inline: 0; }
 .excerpts #position { font-weight: 700; font-size: .9rem; font-variant-numeric: tabular-nums; }
@@ -16,7 +16,7 @@
 }
 .investigation .evidence .note, :is(.investigation, #detail) .links { font-size: .94rem; }
 :is(.investigation, #detail) :is(.chip,.item) { text-decoration: none; }
-:is(.investigation, #detail) .chip:hover { background: var(--marigold); }
+:is(.investigation, #detail) .chip:hover { background: var(--milk-2); }
 :is(.investigation, #detail) .icon { flex: none; width: 1em; height: 1em; fill: none; stroke: currentColor;
   stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; vertical-align: -.13em; }
 :is(.investigation, #detail) .csv { display: inline-flex; gap: 5px; align-items: center; font-weight: 700; }

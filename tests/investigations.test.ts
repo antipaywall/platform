@@ -1,3 +1,8 @@
+import { researchIndex, articleGraph } from '../src/lib/researchSeo';
+import { coverPath, investigations, storyIds, storyPath } from '../src/data/investigations';
+import { site } from '../src/config/site';
+import { ldGraph } from '../src/lib/seo';
+import { GET as feed } from '../src/pages/research/feed.xml';
 import { describe, expect, it, vi } from 'vitest';
 import { readFileSync, existsSync } from 'node:fs';
 import { directoryCache, findProjects, parseDirectory } from '../src/lib/mitnc';
@@ -74,5 +79,32 @@ describe('research editions', () => {
     const changes=readFileSync('src/pages/research/license-changes.astro','utf8');
     expect(changes.match(/href="https:\/\/registry.npmjs.org\//g)).toHaveLength(52);
     expect(changes).not.toMatch(/file:\/\/\/|draft|\/Users\//i);
+  });
+});
+
+describe('research discovery', () => {
+  it('connects the feed, index, article, source data and share images', async () => {
+    const rss = await feed({} as Parameters<typeof feed>[0]);
+    expect(rss.headers.get('content-type')).toContain('application/rss+xml');
+    const xml = await rss.text();
+    const list = researchIndex().mainEntity.itemListElement;
+    expect(list).toHaveLength(storyIds.length);
+    for (const slug of storyIds) {
+      const url = site.origin + storyPath(slug);
+      const image = coverPath(slug) + '.jpg';
+      const graph = JSON.parse(ldGraph(articleGraph(slug)))['@graph'];
+      const story = graph.find((n: Record<string,string>) => n['@type'] === 'NewsArticle');
+      expect(story).toMatchObject({
+        url, mainEntityOfPage: url, headline: investigations[slug].title,
+        author: { name: site.name }, image: [site.origin + image], isAccessibleForFree: true,
+      });
+      expect(list.find(row => row.url === url)?.image).toBe(story.image[0]);
+      expect(xml).toContain('<link>' + url + '</link>');
+      expect(xml).toContain(story.image[0]);
+      for (const ext of ['.jpg','.webp','-760.webp']) expect(existsSync('public'+coverPath(slug)+ext)).toBe(true);
+      for (const citation of investigations[slug].citations) {
+        if (citation.startsWith('/')) expect(existsSync('public'+citation)).toBe(true);
+      }
+    }
   });
 });

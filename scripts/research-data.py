@@ -35,3 +35,21 @@ if len(joint) != 5:
     raise ValueError('The matched model set changed.')
 payload = {'files': names, 'rows': rows, 'joint': joint}
 (root / 'src/research/records.json').write_text(json.dumps(payload, indent=2, ensure_ascii=False) + '\n')
+
+# The two original CLI comparisons include each release and its predecessor.
+with ZipFile(public / 'npm-comparison.zip') as archive:
+    member = '01-licensing/checker-results.csv'
+    sums = archive.read('npm-comparison/SHA256SUMS.txt').decode().splitlines()
+    expected = next(line.split()[0] for line in sums if line.split()[-1] == member)
+    data = archive.read('npm-comparison/' + member)
+    if hashlib.sha256(data).hexdigest() != expected:
+        raise ValueError('Mismatched npm test results')
+    results = list(csv.DictReader(io.StringIO(data.decode())))
+    runs = [r for r in results if r['checker'] == 'license-checker' and r['which'] == 'new']
+    if len(runs) != 26 or len({r['package'] for r in runs}) != 26 or not all(
+        r['reported'] == 'MIT*' and r['embedded_mitnc'] == 'True'
+        and r['onlyAllow_MIT_exit'] == '0' and r['onlyAllow_MIT_with_unknown_exit'] == '1'
+        for r in runs
+    ):
+        raise ValueError('Recheck the comparison before changing the license article.')
+    (public / 'npm-license-checker-results.csv').write_bytes(data)
