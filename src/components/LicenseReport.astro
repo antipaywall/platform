@@ -1,0 +1,193 @@
+---
+const source = 'https://github.com/antipaywall/license-checker';
+const revision = '789ad45a6dec450b6b46c7c04913e6ea1655dfa2';
+const preview = source + '/archive/' + revision + '.tar.gz';
+const docs = source + '/tree/' + revision;
+const runner = `npm exec --ignore-scripts --package=${preview} -- antipaywall-license-checker`;
+const command = runner + " --review --json --out licenses.json";
+---
+<section id="review" class="pf-band" aria-labelledby="review-heading">
+  <div class="wrap pf-section">
+    <div class="pf-head-row">
+      <div class="intro">
+        <h2 id="review-heading" class="pf-h2">Review your dependencies</h2>
+        <p>Open a JSON report from the <a href={docs}>Antipaywall license checker</a>. Your file stays in this tab.</p>
+      </div>
+      <div class="pf-chips">
+        <input id="review-file" type="file" accept=".json,application/json" aria-label="Choose a license report" hidden />
+        <button type="button" id="review-open" class="key">Open report</button>
+        <button type="button" id="review-demo" class="key key-milk">Try an example</button>
+      </div>
+    </div>
+    <details class="guide">
+      <summary>How to generate a report</summary>
+      <p>Run this in a Node project with dependencies installed. Open <code>licenses.json</code> above. Exit code 1 means the report has findings. Exit code 2 means the scan failed.</p>
+      <pre class="pf-code">{command}</pre>
+      <div class="pf-chips">
+        <button id="copy-command" type="button" class="key key-sm key-milk">Copy command</button>
+        <a href={docs} class="key key-sm">Read the source ↗</a>
+      </div>
+      <p>To compare releases, run the first command before updating your dependencies and the second one after. Open <code>changes.json</code> above.</p>
+      <pre class="pf-code">{runner + ' --snapshot baseline.json\n\n' + runner + ' --compare baseline.json --json --out changes.json'}</pre>
+    </details>
+    <p id="review-status" role="status"></p>
+    <div id="review-results" hidden>
+      <div class="pf-head-row">
+        <h3 class="pf-h3" id="review-title" tabindex="-1"></h3>
+        <button id="review-clear" type="button">Clear report</button>
+      </div>
+      <div class="filters">
+        <div class="pf-chips" role="group" aria-label="Show report items">
+          <button data-view="issues" type="button">Needs review <b></b></button>
+          <button data-view="changes" type="button">Changes <b></b></button>
+          <button data-view="all" type="button">All packages <b></b></button>
+        </div>
+        <div class="pf-search">
+          <label class="pf-sr" for="review-search">Search packages, versions and licenses</label>
+          <input id="review-search" type="search" placeholder="Search packages or licenses" autocomplete="off" spellcheck="false" />
+        </div>
+      </div>
+      <p class="pf-note" id="review-count" role="status"></p>
+      <ul id="review-list"></ul>
+      <button type="button" id="review-more" class="key key-sm key-milk" hidden>Show more</button>
+    </div>
+  </div>
+</section>
+<script>
+  import { demoReport, readReport, reportRows, type LicenseReport, type View } from '../lib/licenseReport';
+  const root = document.getElementById('review')!;
+  const get = (id: string) => document.getElementById('review-' + id)!;
+  const search = get('search') as HTMLInputElement;
+  const input = get('file') as HTMLInputElement;
+  const filters = root.querySelectorAll<HTMLButtonElement>('[data-view]');
+  const pageSize = 25;
+  let report: LicenseReport | null = null;
+  let view: View = 'issues';
+  let generation = 0;
+
+  // Report contents are untrusted. Keep every field in text nodes and out of links and storage.
+  function field(tag: string, text: string) {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    return el;
+  }
+  function render(append = false) {
+    if (!report) return;
+    const rows = reportRows(report, view, search.value);
+    for (const filter of filters) filter.setAttribute('aria-pressed', String(filter.dataset.view === view));
+    const list = get('list');
+    if (!append) list.replaceChildren();
+    const start = list.childElementCount;
+    for (const row of rows.slice(start, start + pageSize)) {
+      const li = document.createElement('li');
+      const group = document.createElement('div');
+      const info = document.createElement('div');
+      group.append(field('b', row.name));
+      if ('version' in row) {
+        group.append(field('span', row.version));
+        const label = field('strong', row.license);
+        if (row.issues.length) label.className = 'flag';
+        info.append(label);
+        for (const issue of row.issues) info.append(field('p', issue));
+        const evidence = document.createElement('details');
+        evidence.append(field('summary', 'License details'),
+          field('p', 'Declared · ' + (row.declared ?? 'No declaration')),
+          field('p', 'Detected · ' + (row.detected ?? 'No match')));
+        if (row.licenseHash) evidence.append(field('code', 'SHA-256 · ' + row.licenseHash));
+        info.append(evidence);
+      } else {
+        group.append(field('span', row.before + ' → ' + row.after));
+        for (const reason of row.reasons) info.append(field('p', reason));
+      }
+      li.append(group, info);
+      list.append(li);
+    }
+    get('more').hidden = list.childElementCount >= rows.length;
+    get('count').textContent = rows.length ? `Showing ${list.childElementCount} of ${rows.length}`
+      : search.value.trim() ? 'No matches in this view.'
+      : view === 'changes' ? 'No changes listed. Use --compare to check against a baseline.'
+      : view === 'issues' ? 'No issues listed in this report.' : 'No packages in this report.';
+  }
+  function reset() {
+    generation++;
+    report = null;
+    input.value = '';
+    search.value = '';
+    get('title').textContent = '';
+    get('status').textContent = '';
+    get('results').hidden = true;
+    get('list').replaceChildren();
+  }
+  function show(data: LicenseReport, name: string) {
+    report = data;
+    const counts = { issues: data.packages.filter(p => p.issues.length).length, changes: data.changes.length, all: data.packages.length };
+    view = counts.issues ? 'issues' : counts.changes ? 'changes' : 'all';
+    for (const filter of filters) filter.querySelector('b')!.textContent = String(counts[filter.dataset.view as View]);
+    get('title').textContent = name;
+    get('status').textContent = '';
+    root.querySelector<HTMLDetailsElement>('.guide')!.open = false;
+    get('results').hidden = false;
+    render();
+    get('title').focus();
+  }
+
+  get('open').addEventListener('click', () => input.click());
+  input.addEventListener('change', async () => {
+    const file = input.files?.[0];
+    if (!file) return;
+    reset();
+    const id = generation;
+    get('status').textContent = 'Reading report…';
+    try {
+      const data = await readReport(file);
+      if (id === generation) show(data, file.name);
+    } catch (error) {
+      if (id === generation) get('status').textContent = error instanceof Error ? error.message : 'Couldn’t open the report.';
+    }
+  });
+  get('demo').addEventListener('click', () => { reset(); show(demoReport, 'Example report · fictional packages'); });
+  get('clear').addEventListener('click', () => { reset(); get('open').focus(); });
+  get('more').addEventListener('click', () => render(true));
+  search.addEventListener('input', () => render());
+  for (const filter of filters) filter.addEventListener('click', () => {
+    view = filter.dataset.view as View;
+    render();
+  });
+  const copy = document.getElementById('copy-command')!;
+  copy.addEventListener('click', async () => {
+    try {
+      await navigator.clipboard.writeText(root.querySelector('pre')!.textContent!);
+      copy.textContent = 'Command copied';
+    } catch { copy.textContent = 'Select the text above to copy'; }
+  });
+</script>
+<style>
+  [hidden], #review-status:empty { display: none; }
+  #review { overflow-wrap: anywhere; }
+  #review-title { scroll-margin-top: 100px; }
+  .pf-head-row { align-items: center; }
+  .intro, .guide[open] { display: grid; gap: 12px; min-width: 0; }
+  .intro p, .guide p { max-width: 66ch; }
+  .guide { padding: 16px 18px; border-radius: var(--r); background: var(--milk); }
+  .guide summary, #review-list :global(summary) { font-weight: 700; cursor: pointer; }
+  .guide pre { margin: 0; white-space: pre-wrap; min-width: 0; }
+  #review-clear { border: 0; background: transparent; text-decoration: underline; text-underline-offset: .2em; font: 700 .95rem var(--text); color: var(--ink-2); cursor: pointer; padding: 8px 0; }
+  .filters { display: flex; margin: 22px 0 12px; gap: 14px; flex-wrap: wrap; justify-content: space-between; }
+  .filters button { padding: 8px 12px; font: 700 .95rem var(--text); color: var(--ink); background: var(--milk-2); border: 0; border-radius: var(--r); cursor: pointer; min-height: 44px; }
+  .filters button b { margin-left: 4px; }
+  .filters button[aria-pressed=true] { color: var(--milk); background: var(--ink); }
+  .pf-search { flex: 1 1 255px; max-width: 350px; }
+  .pf-search input { font-size: 1rem; min-height: 46px; padding-inline: 14px; }
+  #review-list { margin: 12px 0 0; padding: 0; list-style: none; }
+  #review-list :global(li) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 12px; border-top: 1px solid var(--line); padding-block: 18px; }
+  #review-list :global(li > div) { display: grid; gap: 6px; align-content: start; min-width: 0; }
+  #review-list :global(strong) { justify-self: start; background: var(--milk-2); border-radius: 6px; padding: 4px 8px; font-size: .95rem; }
+  #review-list :global(.flag) { background: var(--marigold); }
+  #review-list :global(span), #review-list :global(details) { color: var(--ink-2); font-size: .9375rem; }
+  #review-list :global(code) { font-size: .8rem; }
+  @media (max-width: 640px) {
+    #review-list :global(li) { grid-template-columns: minmax(0, 1fr); }
+    .pf-search { max-width: none; }
+    .key { padding-inline: .9em; }
+  }
+</style>

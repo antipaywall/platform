@@ -3,7 +3,7 @@ import { promisify } from 'node:util';
 import { gunzip } from 'node:zlib';
 import { Parser } from 'tar';
 
-import { stable, LicenseCheckError, type Target, type LicenseEvidence, type LicenseComparison } from './licenseTarget';
+import { stable, LicenseCheckError, manifestWarning, type Target, type LicenseEvidence, type LicenseComparison } from './licenseTarget';
 export { licenseTarget, LicenseCheckError, type LicenseComparison, type LicenseEvidence } from './licenseTarget';
 
 const MiB = 1024 * 1024;
@@ -256,10 +256,6 @@ async function npm(name: string, version: string | undefined, read: Read, notes:
       return inspect(null, { ...meta, path: null });
     }
     const [path, content] = [...files][0];
-    const pointer = declared?.match(/^SEE LICEN[CS]E IN (.+)$/i);
-    if (pointer && pointer[1] !== path) {
-      notes.push(`${reference} · The manifest points to a different file. Review the archive.`);
-    }
     return inspect(content, { ...meta, path: root + '/' + path });
   }
 
@@ -287,9 +283,11 @@ export async function checkLicense(target: Target, request: typeof fetch = fetch
       } else if (label === 'MITNC-1.0') {
         notes.push(`${reference} · MITNC restricts Anthropic. Treat this as a custom license even if another tool reports MIT.`);
       }
-      if (declared && declared !== 'NOASSERTION' && !/^SEE LICEN[CS]E IN /i.test(declared)
-        && declared !== label && declared !== 'LicenseRef-' + label && label !== review) {
-        notes.push(`${reference} · The ${kind === 'github' ? 'GitHub' : 'manifest'} label differs from the file. Check both before relying on it.`);
+      if (kind === 'npm') {
+        const warning = manifestWarning(row);
+        if (warning) notes.push(`${reference} · ${warning}`);
+      } else if (declared && declared !== 'NOASSERTION' && declared !== label && declared !== 'LicenseRef-' + label && label !== review) {
+        notes.push(`${reference} · The GitHub label differs from the file. Check both before relying on it.`);
       }
     }
     const changed = before?.sha256 && after.sha256 ? before.sha256 !== after.sha256 : null;

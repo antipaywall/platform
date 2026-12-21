@@ -94,13 +94,23 @@ export const PARTS: Part[] = [
       },
       {
         id: 'deps',
-        title: 'Check your dependencies allow it',
-        why: 'Code you include, or depend on, comes with its own license. A GPL dependency limits how you can license your project; a dependency with no license at all may not be usable.',
+        title: 'Check what third-party licenses require',
+        why: 'Dependencies, copied code and bundled assets can all have different terms.',
         how: [
-          'List dependency licenses with a trusted local tool. For Node use `license-checker --summary`. For Python use `pip-licenses`.',
-          'Read the license in the version your lockfile selects. A label like `MIT*` is a guess. A custom name like `LicenseRef-MITNC-1.0` is a separate license.',
+          'List what you distribute and any notices, attribution or source files you need to include.',
           'Keep any copied third-party code in its own folder with its original license.',
-          'Check images, fonts and datasets too: "non-commercial" licenses are common there.',
+          'Check images, fonts and datasets for restrictions on commercial use or redistribution.',
+        ],
+        need: 'all',
+      },
+      {
+        id: 'dependency-licenses',
+        title: 'Review the licenses of the exact dependencies you ship',
+        why: 'Even a patch release can change the license. Check the versions in your lockfile before publishing.',
+        how: [
+          'Inspect the license file in each installed package. For Node, generate a report with the Antipaywall checker. For Python, start with `pip-licenses`.',
+          'Compare each declaration with the file. `MIT*` is a guess. `LicenseRef-MITNC-1.0` is a separate license.',
+          'Compare the report with your last release. Resolve conflicting terms and missing licenses before distributing an update.',
         ],
         need: 'all',
       },

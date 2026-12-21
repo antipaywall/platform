@@ -1,12 +1,13 @@
 ---
 import Platform from '../../layouts/Platform.astro';
+import LicenseReport from '../../components/LicenseReport.astro';
 const input = (Astro.url.searchParams.get('q') || '').trim().slice(0, 300);
 ---
-<Platform title="License checker" description="Check whether a project’s license changed. Compare the actual license files from a GitHub release and its latest code, or two published npm versions." noindex={Boolean(input)}>
+<Platform title="License checker" description="Compare two npm versions or a GitHub release with the latest code. Review dependency licenses and changes in your browser with the free Antipaywall scanner." noindex={Boolean(input)}>
   <section class="wrap pf-hero">
     <div class="pf-hero-main">
       <h1 class="pf-title">License checker</h1>
-      <p class="lede">Compare a GitHub release with the latest code, or compare two npm versions.</p>
+      <p class="lede">Compare two npm versions or a GitHub release with the latest code. Checking a whole project? <a href="#review">Review your dependencies</a>.</p>
       <form id="lookup" class="field">
         <label for="target">Public GitHub repository or npm package</label>
         <div class="pf-search">
@@ -41,7 +42,8 @@ const input = (Astro.url.searchParams.get('q') || '').trim().slice(0, 300);
       <ul id="notes"></ul>
     </div>
   </section>
-  <section class="pf-band">
+  <LicenseReport />
+  <section>
     <div class="wrap pf-section">
       <h2 class="pf-h2">Reading the results</h2>
       <div class="pf-writeup">
@@ -63,6 +65,7 @@ const input = (Astro.url.searchParams.get('q') || '').trim().slice(0, 300);
       <h3 class="pf-h3"></h3>
       <p class="ref pf-note"></p>
       <div class="file-label">
+        <p class="warning" hidden>Check the license declaration</p>
         <strong></strong>
         <p class="declared"></p>
       </div>
@@ -77,7 +80,7 @@ const input = (Astro.url.searchParams.get('q') || '').trim().slice(0, 300);
   </template>
 <script>
   import type { LicenseComparison } from '../../lib/licenseCheck';
-  import { licenseTarget } from '../../lib/licenseTarget';
+  import { licenseTarget, manifestWarning } from '../../lib/licenseTarget';
   const $ = (id: string) => document.getElementById(id)!;
   const input = $('target') as HTMLInputElement;
   const button = $('lookup').querySelector('button')!;
@@ -88,7 +91,9 @@ const input = (Astro.url.searchParams.get('q') || '').trim().slice(0, 300);
     const git = data.kind === 'github';
     $('subject').textContent = data.name;
     const known = data.before && data.before.label !== 'Review needed' && data.after.label !== 'Review needed';
-    $('assessment').textContent = data.changed === null ? 'Comparison incomplete'
+    const mismatch = !git && (manifestWarning(data.after) || (data.before && manifestWarning(data.before)));
+    $('assessment').textContent = mismatch ? 'The declaration and file differ'
+      : data.changed === null ? 'Comparison incomplete'
       : data.changed && known && data.before?.label !== data.after.label ? data.before!.label + ' → ' + data.after.label
       : data.changed ? 'The license file changed' : 'The license files match';
     const files = $('files');
@@ -100,6 +105,7 @@ const input = (Astro.url.searchParams.get('q') || '').trim().slice(0, 300);
       el.querySelector('h3')!.textContent = git ? (before ? 'Published release' : 'Default branch') : (before ? 'Previous version' : 'Selected version');
       el.querySelector('.ref')!.textContent = [version.reference, version.revision?.slice(0,8), version.date && date(version.date)].filter(Boolean).join(' · ');
       el.querySelector('strong')!.textContent = version.label;
+      if (!git && manifestWarning(version)) el.querySelector<HTMLElement>('.warning')!.hidden = false;
       el.querySelector('.declared')!.textContent = (git ? 'GitHub label' : 'package.json')+' · '+(version.declared || 'No label');
       const link = el.querySelector('a')!;
       link.href = version.url;
@@ -169,6 +175,7 @@ const input = (Astro.url.searchParams.get('q') || '').trim().slice(0, 300);
   .example-link { display: grid; border-top: 1px solid var(--line); padding-block: 14px 6px; text-decoration: none; }
   .example-link:hover b { text-decoration: underline; text-underline-offset: .16em; }
   .file-label { padding: 16px 0; border-block: 1px solid var(--line); }
+  .warning { margin-bottom: 12px; padding: 5px 10px; border-radius: 6px; background: var(--marigold); font-weight: 700; font-size: .9375rem; width: fit-content; }
   .file { border-radius: 10px; }
   .examples span { color: var(--ink-2); font-size: 0.9375rem; }
   button:disabled { cursor: wait; opacity: 0.7; }

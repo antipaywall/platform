@@ -5,7 +5,7 @@ import type { APIContext } from 'astro';
 import { Header } from 'tar';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { checkLicense, licenseTemplate } from '../src/lib/licenseCheck';
-import { licenseTarget } from '../src/lib/licenseTarget';
+import { licenseTarget, manifestWarning } from '../src/lib/licenseTarget';
 import { GET } from '../src/pages/api/license-check';
 
 const mit = readFileSync(new URL('../LICENSE', import.meta.url), 'utf8');
@@ -150,6 +150,21 @@ describe('npm archive comparison', () => {
     expect(r.changed).toBe(false);
     expect(r.after.label).toBe('MIT');
     expect(r.notes.join(' ')).toMatch(/manifest label differs/);
+    expect(manifestWarning(r.after)).toMatch(/differs/);
+    expect(manifestWarning(r.before!)).toBeNull();
+    expect(manifestWarning({ ...r.after, declared: 'LicenseRef-MIT' })).toMatch(/differs/);
+    expect(manifestWarning({ ...r.after, declared: 'LicenseRef-MITNC-1.0', label: 'MITNC-1.0' })).toBeNull();
+    expect(manifestWarning({ ...r.after, label: 'Review needed' })).toBeNull();
+  });
+
+  it('resolves a file pointer separately from a declaration', async () => {
+    const r = await checkLicense(target, registry({
+      '1.0.0': archive([packageFile('1.0.0', 'SEE LICENSE IN ./LICENSE'), ['LICENSE', mit]]),
+      '1.0.1': archive([packageFile('1.0.1', 'SEE LICENSE IN LICENSE.md'), ['LICENSE', mit]]),
+    }, '1.0.1'));
+    expect(manifestWarning(r.before!)).toBeNull();
+    expect(manifestWarning(r.after)).toMatch(/different file/);
+    expect(r.notes.join(' ')).toMatch(/different file/);
   });
 
   it('does not treat a declaration, a nested license or multiple files as conclusive', async () => {
