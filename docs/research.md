@@ -41,8 +41,13 @@ Start at `/research`. Each article is a dated edition. A lookup today can legiti
 The GitHub workflow refreshes existing projects oldest first, then looks for new
 ones and refreshes issue details as time permits. Each group of up to 100 projects
 saves progress. An interruption leaves untouched rows at the front of the next
-run. Incomplete core reads fail the job and record the error in `sync_log`.
-An incomplete search preserves the affected product links.
+run. Isolated misses get one retry each, up to 25 per phase within the budget.
+If at most 25 repositories and at most 1% of reads remain unavailable, the
+workflow warns and records a partial run in `sync_log` (a finish time, null
+`ok` and a note). Failed writes, widespread read failures and interrupted
+metadata passes still fail the job. Partial runs preserve existing links.
+An incomplete search also preserves the affected product links. Product
+pages show the oldest check among the alternatives actually displayed.
 
 Run `pnpm check`, `pnpm test` and `pnpm build`. The tests simulate interruption,
 resumption, rate limits and partial responses without production database writes.

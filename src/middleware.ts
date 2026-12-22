@@ -20,7 +20,7 @@ function countView(context: Context): Promise<void> {
   const view = pageViewFor({
     method: context.request.method, url: context.url, headers: context.request.headers,
     ip: clientIp(context), key: VISITOR_KEY, now: new Date(),
-    production: true, organizer: isAdmin(context.locals.person),
+    production: true, organizer: isAdmin(context.locals.person), signedIn: Boolean(context.locals.person),
   });
   if (!view) return Promise.resolve();
   const write = Promise.resolve(db.from('page_views').insert(view)).then(() => undefined, () => undefined);

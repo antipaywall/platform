@@ -10,6 +10,7 @@ import {
 import { sourceKey, sourceName, SOURCES, taggedLinks } from '../src/lib/sources';
 
 const migration = readFileSync('supabase/migrations/0013_attribution.sql', 'utf8');
+const visitorDays = readFileSync('supabase/migrations/0024_form_traffic.sql', 'utf8');
 const CHROME = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36';
 
 describe('sourceKey', () => {
@@ -237,24 +238,28 @@ describe('sourceText', () => {
 
 describe('the possibly-automated marker', () => {
   it('explains every mark the database can give', () => {
-    const marks = [...migration.matchAll(/then '(fast|inner|burst)'/g)].map((m) => m[1]).sort();
+    const marks = [...visitorDays.matchAll(/then '(fast|inner|burst)'/g)].map((m) => m[1]).sort();
     expect(marks).toEqual(['burst', 'fast', 'inner']);
     expect(Object.keys(AUTOMATED_NOTES).sort()).toEqual(marks);
     for (const note of Object.values(AUTOMATED_NOTES)) expect(note.length).toBeGreaterThan(40);
   });
   it('is never given to a visit that did something, and is checked in that order', () => {
-    const rule = migration.slice(migration.indexOf('when j.acted then null'), migration.indexOf("then 'burst'"));
+    const rule = visitorDays.slice(visitorDays.indexOf('when j.acted then null'), visitorDays.indexOf("then 'burst'"));
     expect(rule.startsWith('when j.acted then null')).toBe(true);
     expect(rule).toContain("j.views >= 3 and j.last_at - j.first_at < (j.views - 1) * interval '1 second'");
-    expect(rule).toContain("j.bare and j.landing <> '/' and j.landing not like '/ideas/%'");
     expect(rule).toContain('>= 5');
+  });
+  it('flags a lone direct visit to /signin or /ideas/new while exempting shared idea pages', () => {
     // "bare": one view, nothing done, no referring site, no tag.
-    expect(migration).toContain('(d.views = 1 and e.visitor is null and d.referrer_host is null and d.utm_source is null) as bare');
+    expect(visitorDays).toContain('(d.views = 1 and e.visitor is null and d.referrer_host is null and d.utm_source is null) as bare');
+    expect(visitorDays.replace(/\s+/g, ' ')).toContain(
+      "when j.bare and j.landing <> '/' and (j.landing not like '/ideas/%' or j.landing = '/ideas/new') then 'inner'",
+    );
   });
   it('is only ever left out of the numbers when asked', () => {
     expect(migration).toContain('p_humans boolean default false');
     expect(migration.match(/where not p_humans or x\.automated is null/g)?.length).toBe(2);
-    expect(migration).not.toMatch(/delete from public\.(page_views|events)/);
+    expect(migration + visitorDays).not.toMatch(/delete from public\.(page_views|events)/);
   });
 });
 

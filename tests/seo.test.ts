@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { breadcrumbs, categorySlug, faqData, ldGraph, listWords, projectSummary, toolAnswer, toolQuestions, trimAtWord } from '../src/lib/seo';
-import { fromSync, sitemapPaths } from '../src/lib/opendata';
+import { sitemapPaths } from '../src/lib/opendata';
 
 const projects = [
   { name: 'AppFlowy', stars: 68000, license: 'AGPL-3.0' },
@@ -102,12 +102,8 @@ describe('projectSummary', () => {
 });
 
 describe('sitemap', () => {
-  it('lists category pages and marks the pages the sync changes', () => {
+  it('lists category pages', () => {
     const paths = sitemapPaths({ products: ['notion'], categories: ['docs-and-notes'], topics: [], projects: [], gaps: [] });
     expect(paths).toContain('/free-alternatives/category/docs-and-notes');
-    expect(fromSync('/free-alternatives/notion')).toBe(true);
-    expect(fromSync('/projects/a/b')).toBe(true);
-    expect(fromSync('/free-alternatives')).toBe(false);
-    expect(fromSync('/hackathon')).toBe(false);
   });
 });

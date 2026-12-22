@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { fetchRepoBatch, fetchReposResilient, GithubBudget } from '../src/lib/sync/github';
-import { linksToPrune, refreshMetadata, rotate } from '../src/lib/sync/refresh';
+import { linksToPrune, refreshMetadata, refreshOutcome, rotate } from '../src/lib/sync/refresh';
 import { searchOrder } from '../src/lib/sync/plan';
 
 function metadata(name: string) {
@@ -179,4 +179,64 @@ it('saves metadata before discovery and fails the job truthfully if the allowanc
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
   }
+});
+
+describe('isolated metadata failures', () => {
+  it('retries only the unavailable entry and checkpoints the good siblings first', async () => {
+    const writes: string[][] = [];
+    const replies = [
+      { data: { r0: metadata('org/0'), r1: null, r2: metadata('org/2') }, errors: [{ type: 'FORBIDDEN', path: ['r1'] }] },
+      { data: { r0: metadata('org/1') } },
+    ];
+    const requests: string[] = [];
+    const result = await refreshMetadata(queue(3), 'test', new GithubBudget(), Infinity, async (r, missing) => {
+      expect(missing).toEqual([]);
+      writes.push(r.map(x => x.fullName));
+    }, async (_, init) => {
+      requests.push(JSON.parse(String(init?.body)).query);
+      return Response.json(replies.shift());
+    });
+    expect(writes).toEqual([['org/0','org/2'],['org/1']]);
+    expect(requests).toHaveLength(2);
+    expect(requests[1].match(/repository\(/g)).toHaveLength(1);
+    expect(requests[1]).toContain('name: "1"');
+    expect(result).toEqual({ read: 3, failed: [], deferred: 0, stopped: '' });
+  });
+
+  it('never unlists a repository when an incomplete read and retry disagree', async () => {
+    const save = vi.fn();
+    const f = vi.fn().mockResolvedValueOnce(Response.json({ data: { r0: null } }))
+      .mockResolvedValueOnce(Response.json({ data: { r0: null }, errors: [{ type: 'NOT_FOUND', path: ['r0'] }] }));
+    const out = await refreshMetadata(queue(1), 'test', new GithubBudget(), Infinity, save, f);
+    expect(save).not.toHaveBeenCalled();
+    expect(out.failed).toEqual(['org/0']);
+  });
+
+  it('limits retries, redacts API error messages and stops on throttling', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      let n = 0;
+      const result = await refreshMetadata(queue(50), 'test', new GithubBudget(), Infinity, vi.fn(), async () => {
+        n++;
+        return Response.json({ data: {}, errors: [{ type: 'FORBIDDEN', path: ['r0','licenseInfo'], message: 'private message' }] });
+      });
+      expect(n).toBe(27);
+      expect(result.failed).toHaveLength(50);
+      expect(warn).toHaveBeenCalledWith('Metadata retry for org/0: FORBIDDEN.licenseInfo');
+      expect(JSON.stringify(warn.mock.calls)).not.toContain('private message');
+      const f = vi.fn().mockResolvedValueOnce(Response.json({ data: {} })).mockResolvedValueOnce(new Response(null, { status: 429 }));
+      expect(await refreshMetadata(queue(4), 'test', new GithubBudget(), Infinity, vi.fn(), f))
+        .toMatchObject({ read: 0, stopped: 'rate limit', failed: queue(4) });
+      expect(f).toHaveBeenCalledTimes(2);
+    } finally { warn.mockRestore(); }
+  });
+
+  it('distinguishes a partial catalog from a full refresh, write errors and widespread failures', () => {
+    expect(refreshOutcome(5020, 15, 0)).toBe('partial');
+    expect(refreshOutcome(99, 1, 0)).toBe('partial');
+    expect(refreshOutcome(5035, 0, 0)).toBe('complete');
+    expect(() => refreshOutcome(5000, 0, 1)).toThrow('writes failed');
+    expect(() => refreshOutcome(5000, 26, 0)).toThrow('unavailable');
+    expect(() => refreshOutcome(98, 1, 0)).toThrow('unavailable');
+  });
 });

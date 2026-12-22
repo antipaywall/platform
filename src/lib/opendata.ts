@@ -5,6 +5,7 @@
 import { categorySlug } from './seo';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { demandFor } from './gaps';
+import { isProductIndexable } from './products';
 import { fetchAllRows } from './sync/plan';
 
 export const OPEN_FILES = ['products', 'topics', 'projects', 'gaps', 'merges'] as const;
@@ -16,9 +17,6 @@ export function publicGap(row: { slug: string; title: string; pitch: string; mis
     want: demand?.want ?? 0, merged_into_slug: mergedIntoSlug, products, words: row.words ?? [], created_at: row.created_at,
   };
 }
-
-/** Pages whose content comes from the daily GitHub sync, so they change when it runs. */
-export const fromSync = (path: string) => /^\/(free-alternatives\/.|projects\/|topics\/.)/.test(path);
 
 const STATIC = ['/research', '/research/anthropic', '/research/license-changes', '/licenses/mitnc', '/tools/license-check', '/about', '/wall', '/help-build', '/first-contribution', '/open-source-ready', '/explore', '/', '/free-alternatives', '/topics', '/hackathon', '/hackathon/about', '/hackathon/join', '/hackathon/join/build', '/hackathon/join/panel', '/hackathon/join/organize', '/ideas', '/hackathon/pool', '/hackathon/fund', '/hackathon/sponsor', '/builders', '/hackathon/rules', '/hackathon/faq', '/privacy', '/terms'];
 
@@ -69,20 +67,33 @@ export async function openData(db: SupabaseClient, file: OpenFile): Promise<unkn
 }
 
 export async function sitemapData(db: SupabaseClient) {
-  const [products, topics, projects, gaps, sync] = await Promise.all([
-    db.from('products').select('slug, category'),
-    db.from('topics').select('slug, tracked'),
+  // Scan links in batches. A listed alternative can be useful on a product page even when
+  // its own project page isn't indexable, so don't infer product coverage from the project URLs.
+  const [products, projectLinks, gapLinks, topics, projects, gaps, builders] = await Promise.all([
+    fetchAllRows<{ id: string; slug: string; category: string }>((a, b) =>
+      db.from('products').select('id, slug, category').order('slug').range(a, b)),
+    fetchAllRows<{ product_id: string }>((a, b) =>
+      db.from('project_products').select('product_id, projects!inner(listed)').eq('projects.listed', true)
+        .order('product_id').order('project_id').range(a, b)),
+    fetchAllRows<{ product_id: string }>((a, b) =>
+      db.from('gap_products').select('product_id, ideas!inner(status, merged_into)').eq('ideas.status', 'listed').is('ideas.merged_into', null)
+        .order('product_id').order('idea_id').range(a, b)),
+    fetchAllRows<{ slug: string; tracked: boolean }>((a, b) =>
+      db.from('topics').select('slug, tracked').order('slug').range(a, b)),
     fetchAllRows<{ full_name: string; indexable: boolean }>((a, b) => db.from('projects').select('full_name, indexable').eq('listed', true).eq('indexable', true).order('full_name').range(a, b)),
     fetchAllRows<{ slug: string }>((a, b) => db.from('ideas').select('slug').eq('status', 'listed').is('merged_into', null).order('slug').range(a, b)),
-    db.from('sync_log').select('finished_at').eq('ok', true).order('finished_at', { ascending: false }).limit(1).maybeSingle(),
+    fetchAllRows<{ handle: string; username: string | null; provider: string }>((a, b) =>
+      db.from('people').select('handle, username, provider').eq('is_builder', true).order('id').range(a, b)),
   ]);
+  const withProject = new Set(projectLinks.map((l) => l.product_id));
+  const withGap = new Set(gapLinks.map((l) => l.product_id));
   return {
-    products: (products.data ?? []).map((p) => p.slug as string),
+    products: products.filter((p) => isProductIndexable(withProject.has(p.id), withGap.has(p.id))).map((p) => p.slug),
     // "Other" is not a kind of software anyone searches for, so its page stays out.
-    categories: [...new Set((products.data ?? []).filter((p) => p.category && p.category !== 'Other').map((p) => categorySlug(p.category as string)))],
-    syncedAt: ((sync.data as { finished_at?: string } | null)?.finished_at ?? null) as string | null,
-    topics: (topics.data ?? []) as { slug: string; tracked: boolean }[],
+    categories: [...new Set(products.filter((p) => p.category && p.category !== 'Other').map((p) => categorySlug(p.category)))],
+    topics,
     projects,
     gaps: gaps.map((g) => g.slug),
+    builders,
   };
 }

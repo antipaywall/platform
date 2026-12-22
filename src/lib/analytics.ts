@@ -26,7 +26,7 @@ import { createHmac } from 'node:crypto';
 const PAGE = new RegExp(
   '^/(?:' +
     [
-      '', 'privacy', 'terms', 'builders', 'search', 'ideas(?:/[a-z0-9-]{1,70})?',
+      '', 'privacy', 'terms', 'builders', 'search', 'signin', 'ideas(?:/[a-z0-9-]{1,70})?',
       // The hackathon section.
       'hackathon(?:/(?:rules|about|faq|pool|fund|sponsor|builders|join(?:/(?:build|panel|organize))?))?',
       // The directory.
@@ -157,6 +157,8 @@ export function pageViewFor(input: {
   production: boolean;
   /** True when the request comes from a signed-in organizer. */
   organizer: boolean;
+  /** An existing account skips the sign-in page and goes straight to its destination. */
+  signedIn?: boolean;
 }): PageView | null {
   if (!input.production || input.organizer) return null;
   if (input.method !== 'GET' || !input.key) return null;
@@ -166,7 +168,7 @@ export function pageViewFor(input: {
   if (!country) return null;
   if (!isNavigation(h)) return null;
   const path = trackablePath(input.url.pathname);
-  if (!path) return null;
+  if (!path || (path === '/signin' && input.signedIn)) return null;
   const ua = input.headers.get('user-agent');
   if (looksLikeBot(ua)) return null;
   // Browsers fetching a page ahead of time are not a visit.

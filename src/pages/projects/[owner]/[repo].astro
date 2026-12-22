@@ -10,6 +10,7 @@ import { cleanDescription, cleanIssueTitle, shortCount, timeAgo } from '../../..
 import ProjectCard from '../../../components/pf/ProjectCard.astro';
 import { topicName } from '../../../lib/topics';
 import { getProjectPage, type ProjectPage } from '../../../lib/projects';
+import { projectRedirect } from '../../../lib/projectAliases';
 import { plainLicense } from '../../../lib/sync/license';
 import { breadcrumbs, projectSummary, trimAtWord } from '../../../lib/seo';
 import { adminClient } from '../../../lib/supabase';
@@ -23,10 +24,14 @@ if (!db) return new Response('This page is unavailable right now. Try again in a
 let page: ProjectPage | null;
 try {
   page = await getProjectPage(db, owner, repo, { userId: Astro.locals.userId, personId: Astro.locals.person?.id ?? null, visitor: visitorId(Astro.cookies) });
+  if (!page) {
+    const destination = await projectRedirect(db, `${owner}/${repo}`);
+    if (destination) return Astro.redirect(destination, 301);
+    return new Response(null, { status: 404 });
+  }
 } catch {
   return new Response('This page is unavailable right now. Try again in a minute.', { status: 503, headers: { 'retry-after': '60' } });
 }
-if (!page) return new Response(null, { status: 404 });
 // One address per project, spelled the way GitHub spells it.
 if (`${owner}/${repo}` !== page.project.fullName) return Astro.redirect(`/projects/${page.project.fullName}`, 301);
 

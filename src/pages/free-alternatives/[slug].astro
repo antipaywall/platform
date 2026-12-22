@@ -6,7 +6,7 @@ import SignalScript from '../../components/pf/SignalScript.astro';
 import Heart from '../../components/Heart.astro';
 import { site } from '../../config/site';
 import { cleanDescription, cleanIssueTitle, dollars, shortCount, timeAgo, updated } from '../../lib/format';
-import { getProductPage, priceLabel, productDescription, productTitle, type ProductPage } from '../../lib/products';
+import { getProductPage, isProductIndexable, priceLabel, productDescription, productTitle, type ProductPage } from '../../lib/products';
 import { breadcrumbs, categorySlug, faqData, toolAnswer, toolQuestions } from '../../lib/seo';
 import { adminClient } from '../../lib/supabase';
 import { visitorId } from '../../lib/visitor';
@@ -48,7 +48,7 @@ const jsonLd = [
 ];
 ---
 
-<Platform title={title} description={productDescription(product.name, projects.length)} jsonLd={jsonLd} noindex={projects.length === 0 && missing.length === 0} image={`/og/tool/${product.slug}.png`} imageAlt={`${title}, on Antipaywall`}>
+<Platform title={title} description={productDescription(product.name, projects.length)} jsonLd={jsonLd} noindex={!isProductIndexable(projects.length > 0, missing.length > 0)} image={`/og/tool/${product.slug}.png`} imageAlt={`${title}, on Antipaywall`}>
   <section class="wrap pf-hero">
     <div class="pf-hero-main">
       <nav aria-label="Breadcrumb" class="pf-crumbs"><a href="/free-alternatives">Find</a><span aria-hidden="true">/</span><a href={category}>{product.category}</a><span aria-hidden="true">/</span><span>{product.name}</span></nav>
@@ -61,7 +61,7 @@ const jsonLd = [
       </p>
       {answer && <p class="pf-answer">{answer}</p>}
       <div class="pf-chips">
-        <span class="chip"><span class="pf-dot" aria-hidden="true"></span>{syncedAt ? `Synced from GitHub ${timeAgo(syncedAt, now)}` : 'Not synced from GitHub yet'}</span>
+        {syncedAt && <span class="chip"><span class="pf-dot" aria-hidden="true"></span>{projects.length === 1 ? 'Checked' : 'Oldest project check'} {timeAgo(syncedAt, now)}</span>}
         <span class="chip num">{projects.length} {projects.length === 1 ? 'project' : 'projects'}</span>
         {product.topics.length > 0 && <span class="chip">Topics: {product.topics.slice(0, 3).map((t, i) => <>{i > 0 && ', '}<a href={`/topics/${t}`}>{t}</a></>)}</span>}
         <FollowButton kind="tool" id={product.id} following={page.following} next={here} label="Follow" signedIn={Boolean(Astro.locals.person)} />
@@ -139,7 +139,7 @@ const jsonLd = [
       </ul>
     ) : (
       <div class="pf-empty">
-        <p>No open-source project we track does this yet{syncedAt ? '' : ', or the first sync hasn’t run'}. That makes it a gap.</p>
+        <p>We haven’t listed an open-source alternative yet.</p>
         <a class="key key-marigold key-sm" href={`/ideas/new?product=${product.slug}`}>Say what you'd want instead</a>
       </div>
     )}
