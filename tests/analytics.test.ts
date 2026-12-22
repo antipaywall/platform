@@ -40,10 +40,12 @@ describe('trackablePath', () => {
   it('keeps the public pages and drops a trailing slash', () => {
     expect(trackablePath('/')).toBe('/');
     expect(trackablePath('/hackathon/join/')).toBe('/hackathon/join');
+    expect(trackablePath('/signin/')).toBe('/signin');
+    expect(trackablePath('/ideas/new/')).toBe('/ideas/new');
     expect(trackablePath('/ideas/brand-kit')).toBe('/ideas/brand-kit');
     expect(trackablePath('/privacy')).toBe('/privacy');
   });
-  it.each(['/api/pledge', '/auth/callback', '/admin', '/favicon.svg', '/wp-login.php', '/ideas/a/b', '/Join', '/ideas/Has_Caps', '/.env', '/join?x=1'])(
+  it.each(['/api/pledge', '/auth/callback', '/auth/signin', '/signin/provider', '/admin', '/favicon.svg', '/wp-login.php', '/ideas/a/b', '/Join', '/ideas/Has_Caps', '/.env', '/join?x=1'])(
     'does not count %s',
     (p) => {
       expect(trackablePath(p)).toBeNull();
@@ -164,6 +166,17 @@ describe('pageViewFor', () => {
     const v = make({ url: new URL('https://www.antipaywall.org/?ref=x&utm_medium=social&utm_campaign=launch-day&utm_content=thread-2') })!;
     expect([v.utm_source, v.utm_medium, v.utm_campaign, v.utm_content]).toEqual(['x', 'social', 'launch-day', 'thread-2']);
     expect(make({ url: new URL('https://www.antipaywall.org/?utm_campaign=%3Cb%3E') })!.utm_campaign).toBeNull();
+  });
+  it('counts public sign-in visits without storing the destination or provider parameters', () => {
+    const url = new URL('https://www.antipaywall.org/signin/?next=%2Fideas%2Fnew&provider=github&code=private&state=secret&ref=hn');
+    const view = make({ url });
+    expect(view).toMatchObject({ path: '/signin', utm_source: 'hn' });
+    expect(JSON.stringify(view)).not.toMatch(/ideas|github|private|secret|203\.0\.113\.77/);
+    expect(make({ url, signedIn: true })).toBeNull();
+    expect(make({ url: new URL('/ideas/new', url), signedIn: true })?.path).toBe('/ideas/new');
+    for (const route of ['/auth/signin', '/auth/callback', '/api/ideas']) {
+      expect(make({ url: new URL(route + '?code=private&state=secret', url) })).toBeNull();
+    }
   });
   it('records the kind of device, never the browser name', () => {
     const phone = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1';

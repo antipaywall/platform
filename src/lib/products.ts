@@ -11,6 +11,11 @@ export type Price = { cents: number; period: 'month' | 'year' | 'once' } | null;
 
 export const productTitle = (name: string) => `Free, open-source alternatives to ${name}`;
 
+/** Use the same threshold for the sitemap and the product page's robots tag. */
+export function isProductIndexable(hasListedProject: boolean, hasUnmergedIdea: boolean): boolean {
+  return hasListedProject || hasUnmergedIdea;
+}
+
 export function productDescription(name: string, count: number): string {
   const lead = count > 0 ? `${count} free, open-source alternatives to ${name}` : `Free, open-source alternatives to ${name}`;
   const full = `${lead}, pulled from GitHub, with what people say is still missing.`;
@@ -104,6 +109,12 @@ export type ProductPage = {
   syncedAt: string | null;
 };
 
+export function oldestCheck(shown: { id: string }[], rows: { id: string; synced_at?: string }[]): string | null {
+  const checks = new Map(rows.map((row) => [row.id, row.synced_at]));
+  const times = shown.map(({ id }) => Date.parse(checks.get(id) ?? ''));
+  return times.length && times.every(Number.isFinite) ? new Date(Math.min(...times)).toISOString() : null;
+}
+
 export async function getProductPage(
   db: SupabaseClient,
   slug: string,
@@ -113,16 +124,18 @@ export async function getProductPage(
   if (error) throw new Error(error.message);
   if (!p) return null;
 
-  const [links, gapLinks, demandRow, sync, follow, followers] = await Promise.all([
-    db.from('project_products').select('source, projects!inner(id, full_name, name, url, description, stars, license_spdx, license_name, pushed_at, help_wanted, contributors, listed)').eq('product_id', p.id).eq('projects.listed', true).limit(500),
+  const [links, gapLinks, demandRow, follow, followers] = await Promise.all([
+    db.from('project_products').select('source, projects!inner(id, full_name, name, url, description, stars, license_spdx, license_name, pushed_at, help_wanted, contributors, listed, synced_at)').eq('product_id', p.id).eq('projects.listed', true).limit(500),
     db.from('gap_products').select('ideas!inner(id, slug, title, status, merged_into)').eq('product_id', p.id).eq('ideas.status', 'listed').is('ideas.merged_into', null),
     db.rpc('product_demand', { p_id: p.id }),
-    db.from('sync_log').select('finished_at').eq('ok', true).order('finished_at', { ascending: false }).limit(1).maybeSingle(),
     who.personId ? db.from('follows').select('follower_id').eq('follower_id', who.personId).eq('subject_kind', 'tool').eq('subject_id', p.id).limit(1) : Promise.resolve({ data: [] }),
     db.from('follows').select('follower_id', { count: 'exact', head: true }).eq('subject_kind', 'tool').eq('subject_id', p.id),
   ]);
 
-  const rows = ((links.data ?? []) as any[]).filter((l) => l.projects).map((l) => ({ ...l.projects, handPicked: l.source === 'catalog' }));
+  // A failed read cannot tell us whether the page is empty. Let the route return a temporary 503.
+  if (links.error) throw new Error(links.error.message);
+  if (gapLinks.error) throw new Error(gapLinks.error.message);
+  const rows = (links.data as any[]).filter((l) => l.projects).map((l) => ({ ...l.projects, handPicked: l.source === 'catalog' }));
   const ids = rows.map((r) => r.id as string);
   const [useRows, mineProjects, mineProduct, issues] = await Promise.all([
     ids.length ? db.from('signals').select('subject_id, user_id, visitor').eq('subject_kind', 'project').eq('kind', 'use').in('subject_id', ids) : Promise.resolve({ data: [] }),
@@ -147,7 +160,7 @@ export async function getProductPage(
     .sort((a, b) => b.users - a.users || Number(b.handPicked) - Number(a.handPicked) || b.stars - a.stars)
     .slice(0, 30);
 
-  const gaps = ((gapLinks.data ?? []) as any[]).map((g) => g.ideas).filter(Boolean);
+  const gaps = (gapLinks.data as any[]).map((g) => g.ideas).filter(Boolean);
   const gapDemand = await demandFor(db, gaps.map((g) => g.id));
   let hearted = new Set<string>();
   if (gaps.length && (who.visitor || who.userId)) {
@@ -167,7 +180,8 @@ export async function getProductPage(
     mine: mineProduct.get(p.id) ?? new Map(),
     following: (((follow as any).data ?? []) as unknown[]).length > 0,
     followers: followers.count ?? 0,
-    syncedAt: (sync.data as any)?.finished_at ?? null,
+    // A partial sync may leave some linked repositories older than others.
+    syncedAt: oldestCheck(projects, rows),
   };
 }
 

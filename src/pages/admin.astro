@@ -74,14 +74,11 @@ const links = taggedLinks(site.origin);
               })}
             </dl>
             <p class="admin-note">
-              <strong>How these are counted.</strong> A visitor is one browser on one network on one day, so over several days the
-              same person counts once per day. Only a real browser opening a public page on the live site is counted: crawlers,
-              scripts, link previews, uptime checks, pages fetched ahead of time and your own visits while signed in are not. That
-              makes these numbers lower than the raw request count your host shows, not higher: in one 53-minute window on November
-              12 the host logged 40 page requests and 29 were counted here. Some programs pretend to be browsers and get through;
-              those are marked "possibly automated" on the{' '}
-              <a class="link" href="/admin/visitors">visitors page</a>, shown and never deleted, and the link above leaves them
-              out of every number here. "Signed up for something" is a visit that signed in, joined the list, joined as a builder,
+              <strong>How these are counted.</strong> A visitor is one browser on one network per day. Known crawlers,
+              previews and your own signed-in visits are excluded. Other programs can look like browsers.
+              The <a class="link" href="/admin/visitors">visitors page</a> explains which visits look automated.
+              Opening the sign-in page or new idea form counts as a page view. We count completed sign-ups and posted ideas separately.
+              "Signed up for something" is a visit that signed in for the first time, joined the list, joined as a builder,
               pledged, applied to the panel, offered to organize or sent a sponsor inquiry. Days and times are UTC.
             </p>
 

@@ -18,7 +18,7 @@ import { factsFromSearchItem, fetchReposResilient, GithubBudget, isIndexable, Ra
 import { linkSource, type FoundBy } from '../src/lib/sync/link';
 import { parseIdeaFile } from '../src/lib/ideaFile';
 import { applyIdeaFile } from '../src/lib/ideasSync';
-import { refreshMetadata, linksToPrune, rotate } from '../src/lib/sync/refresh';
+import { refreshMetadata, refreshOutcome, linksToPrune, rotate } from '../src/lib/sync/refresh';
 import { dedupeLinks, fetchAllRows, relinkable, searchOrder } from '../src/lib/sync/plan';
 
 const DRY = process.argv.includes('--dry-run');
@@ -241,8 +241,9 @@ export async function runSync() {
   if (!DRY && (!process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY)) throw new Error('SUPABASE_URL and SUPABASE_SECRET_KEY are required (or pass --dry-run)');
 
   const run = db ? must(await db.from('sync_log').insert({ kind: 'github' }).select('id').single(), 'sync_log') : null;
-  const finish = async (ok: boolean, note: string) => {
-    console.log(`${ok ? 'Finished' : 'Stopped'}: ${note}`);
+  // A finished row with null ok is partial. An untouched row has no finished_at.
+  const finish = async (ok: boolean | null, note: string) => {
+    console.log(`${ok === null ? 'Partial' : ok ? 'Finished' : 'Stopped'}: ${note}`);
     if (db && run) must(await db.from('sync_log').update({ finished_at: new Date().toISOString(), ok, note }).eq('id', run.id), 'finish log');
   };
 
@@ -260,7 +261,9 @@ export async function runSync() {
     const ids = new Map<string, string>();
     let unlisted = 0;
     let rejectedCount = 0;
-    let unresolved = 0;
+    let unsaved = 0;
+    let read = 0;
+    const unavailable: string[] = [];
     const save = async (facts: RepoFacts[], missing: string[]) => {
       const accepted = new Map<string, RepoFacts>();
       const rejected: { r: RepoFacts; reason: string }[] = [];
@@ -273,7 +276,7 @@ export async function runSync() {
       if (db) {
         const written = await saveProjects(db, accepted, LINKS_ONLY ? [] : rejected, new Date());
         for (const [name, id] of written) ids.set(name, id);
-        unresolved += [...accepted.keys(), ...(LINKS_ONLY ? [] : rejected.map(({ r }) => r.fullName.toLowerCase()))]
+        unsaved += [...accepted.keys(), ...(LINKS_ONLY ? [] : rejected.map(({ r }) => r.fullName.toLowerCase()))]
           .filter((name) => !written.has(name)).length;
         // Only explicit repository-level NOT_FOUND answers enter this list. The exact
         // full_name is safe here because initial reads use the stored spelling.
@@ -289,9 +292,10 @@ export async function runSync() {
     const attempted = new Set(first.map((name) => name.toLowerCase()));
     const refresh = async (names: string[], phase: string) => {
       const result = await refreshMetadata(names, TOKEN, graph, readUntil, save);
-      unresolved += result.failed.length;
+      read += result.read;
+      unavailable.push(...result.failed);
       console.log(`${phase}: ${result.read} read, ${result.failed.length} unavailable, ${result.deferred} deferred`);
-      if (result.failed.length) console.warn(`Kept previous data for ${result.failed.slice(0, 10).join(', ')}`);
+      if (result.failed.length) console.warn(`Kept previous data for ${result.failed.slice(0, 25).join(', ')}`);
       if (result.stopped) throw new Error(`${phase} ${result.stopped}: ${ids.size} saved, ${result.deferred} deferred`);
     };
     await refresh(first, 'Existing and curated projects');
@@ -338,7 +342,7 @@ export async function runSync() {
     for (const l of manual) if (listed.has(l.project.toLowerCase())) links.push({ product: l.product, repo: l.project.toLowerCase(), source: 'catalog', score: 10 });
     console.log(`${listed.size} listed, ${rejectedCount} turned away, ${links.length} product links`);
 
-    if (!db && unresolved) throw new Error(`dry run: ${unresolved} unresolved`);
+    if (!db && unavailable.length) throw new Error(`dry run: ${unavailable.length} unresolved`);
     if (!db) return finish(true, `dry run: ${listed.size} listed, ${rejectedCount} turned away, ${links.length} links`);
 
     const products = must(await db.from('products').select('id, slug'), 'products read') as { id: string; slug: string }[];
@@ -356,7 +360,7 @@ export async function runSync() {
     for (let i = 0; i < keep.length; i += 500) must(await db.from('project_products').upsert(keep.slice(i, i + 500), { onConflict: 'project_id,product_id' }), 'links');
     // Add known-good links even if one repository could not be read. Prune only
     // when every repository in the input set was accounted for and saved.
-    for (const [pid, obsolete] of linksToPrune(previous, keep, unresolved ? new Set() : fresh)) {
+    for (const [pid, obsolete] of linksToPrune(previous, keep, unsaved || unavailable.length ? new Set() : fresh)) {
       for (let i = 0; i < obsolete.length; i += 100) {
         must(await db.from('project_products').delete().eq('product_id', pid).neq('source', 'pr').in('project_id', obsolete.slice(i, i + 100)), 'unlink');
       }
@@ -380,10 +384,13 @@ export async function runSync() {
     // Which pages search engines may see. Worked out before the slow steps below, so a run that
     // stops at the rate limit still keeps it right.
     const indexed = await markIndexable(db, now);
-    const summary = `${listed.size} listed, ${rejectedCount} turned away, ${unlisted} unlisted, ${keep.length} links saved, ${fresh.size} products searched, ${indexed} indexable`;
-    if (unresolved) throw new Error(`${ids.size} saved, ${unresolved} unresolved projects. Kept existing links.`);
-    // The directory itself is up to date now: record the run as synced.
-    await finish(true, LINKS_ONLY ? `links only: ${keep.length} hand-made links, ${indexed} indexable` : summary);
+    const outcome = refreshOutcome(read, unavailable.length, unsaved);
+    const ok = outcome === 'complete' ? true : null;
+    const pending = unavailable.length ? `${unavailable.length} unavailable, existing links retained. ` : '';
+    if (pending) console.warn(`::warning::Partial GitHub refresh. ${pending}Unresolved: ${unavailable.join(', ')}`);
+    const summary = `${pending}${listed.size} listed, ${rejectedCount} turned away, ${unlisted} unlisted, ${keep.length} links saved, ${fresh.size} products searched, ${indexed} indexable`;
+    // Record the metadata checkpoint before optional enrichment.
+    await finish(ok, LINKS_ONLY ? `${pending}links only: ${keep.length} hand-made links, ${indexed} indexable` : summary);
     if (LINKS_ONLY) return;
 
     const issues = await refreshIssues(db, listed, ids, issuesUntil);
@@ -403,11 +410,11 @@ export async function runSync() {
         contributorReads++;
         if (n !== null) must(await db.from('projects').update({ contributors: n, contributors_at: now.toISOString() }).eq('id', p.id), 'contributors');
       }
-      await finish(true, `${summary}, ${issues}, ${contributorReads} contributor counts`);
+      await finish(ok, `${summary}, ${issues}, ${contributorReads} contributor counts`);
     } catch (e) {
       if (!(e instanceof RateLimited)) throw e;
       await markIndexable(db, now);
-      await finish(true, `${summary}, ${issues}, ${contributorReads} contributor counts; details stopped at the rate limit`);
+      await finish(ok, `${summary}, ${issues}, ${contributorReads} contributor counts; details stopped at the rate limit`);
     }
   } catch (e) {
     await finish(false, e instanceof Error ? e.message.slice(0, 300) : 'failed');

@@ -32,7 +32,7 @@ export type VisitorDay = {
 /** Why a visitor-day is marked as possibly automated, in plain words. */
 export const AUTOMATED_NOTES: Record<Automated, string> = {
   fast: 'Three or more pages, less than a second apart on average: faster than a person clicks.',
-  inner: 'One page only, straight onto an inner page, with no referring site and no tag, and nothing done afterwards. Crawlers that pretend to be browsers look like this; so does someone who opened a link you sent them and left.',
+  inner: 'One page view with no referring site, source tag or recorded action. This includes the sign-in and new idea forms. The homepage and individual idea pages are exempt from this rule. A person opening a shared link can match it too.',
   burst: 'One view of the homepage only, with no referring site and no tag, at the same minute as at least four others like it from the same country.',
 };
 

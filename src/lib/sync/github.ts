@@ -72,6 +72,7 @@ export async function fetchRepoBatch(
   budget: GithubBudget,
   f: typeof fetch = fetch,
   includeIssues = true,
+  reportFailure?: (name: string, reason: string) => void,
 ): Promise<RepoBatch> {
   if (names.length > 50) throw new Error('A batch holds at most 50 repos');
   budget.check();
@@ -112,6 +113,12 @@ export async function fetchRepoBatch(
     }
     if (problems.length || !r || typeof r.databaseId !== 'number' || !r.nameWithOwner ||
         !r.url || !r.createdAt || (!includeIssues && !validMetadata(r))) {
+      // Record only GitHub's error category and field, never the response body or headers.
+      const problem = problems[0];
+      const reason = problem
+        ? [problem.type ?? 'GraphQL error', ...(problem.path?.slice(1) ?? [])].join('.').replace(/[^A-Za-z0-9_. -]/g, '').slice(0, 100)
+        : r ? 'incomplete metadata' : 'missing response';
+      reportFailure?.(name, reason);
       result.failed.push(name);
       continue;
     }
