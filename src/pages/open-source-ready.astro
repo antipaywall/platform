@@ -93,6 +93,13 @@ const jsonLd = {
                 <pre class="pf-code">sh skills/open-source-ready/scripts/check-license.sh /path/to/project /path/to/unpacked-release</pre>
               </details>
             </>}
+            {s.id === 'dependency-licenses' && <>
+              <p><a href="/tools/license-check#review">Generate and read a dependency report locally</a></p>
+              <details><summary>Use the report with Open Source Ready</summary>
+                <p>Set <code>skill_dir</code> to the <a href={REPO_URL+'/tree/204c5feb94b96d011eb8577e8cc7e0964bfa07ab/skills/open-source-ready'}>skill folder with dependency checks</a>. The skill checks each reported version against your npm lockfile (v2 or v3). For other package managers, check coverage manually.</p>
+                <pre class="pf-code">OSR_LICENSE_REPORT=/path/to/licenses.json sh "$skill_dir/scripts/check.sh" /path/to/project</pre>
+              </details>
+            </>}
             {s.copy && <pre class="pf-code">{s.copy}</pre>}
           </li>
         ))}

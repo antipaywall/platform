@@ -20,6 +20,19 @@ export type LicenseComparison = {
   notes: string[];
 };
 
+/** Only compare declarations when we have evidence from the published archive. */
+export function manifestWarning({ declared, path, label }: LicenseEvidence): string | null {
+  if (!declared || !path) return null;
+  const pointer = declared.match(/^SEE LICEN[CS]E IN (.+)$/i);
+  if (pointer) {
+    return pointer[1].replace(/^\.\//, '') === path.split('/').pop()
+      ? null : 'The manifest points to a different file. Review the archive.';
+  }
+  if (label === 'Review needed' || declared === label) return null;
+  if (label === 'MITNC-1.0' && declared === 'LicenseRef-MITNC-1.0') return null;
+  return 'The manifest label differs from the file. Check both before relying on it.';
+}
+
 export class LicenseCheckError extends Error {
   constructor(message: string, readonly status = 502) {
     super(message);
